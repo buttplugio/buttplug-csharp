@@ -25,9 +25,11 @@ namespace Buttplug.Client
         /// </summary>
         private readonly SynchronizationContext _owningDispatcher = SynchronizationContext.Current;
 
-        private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
+        internal readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
 
         private readonly SemaphoreSlim _lifecycleLock = new SemaphoreSlim(1, 1);
+
+        private long _connectionGeneration;
 
         private readonly Uri _uri;
 
@@ -79,10 +81,11 @@ namespace Buttplug.Client
                 }
 
                 var cts = new CancellationTokenSource();
+                var generation = Interlocked.Increment(ref _connectionGeneration);
                 _readLoopCancellationToken?.Dispose();
                 _readLoopCancellationToken = cts;
                 _wsClient = ws;
-                _readTask = Task.Run(async () => await RunClientLoop(ws, cts).ConfigureAwait(false));
+                _readTask = Task.Run(async () => await RunClientLoop(ws, cts, generation).ConfigureAwait(false));
             }
             finally
             {
@@ -97,6 +100,7 @@ namespace Buttplug.Client
         public async Task DisconnectAsync(CancellationToken token = default)
         {
             var shouldRaiseDisconnected = false;
+            long disconnectedGeneration = 0;
 
             await _lifecycleLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
             try
@@ -105,6 +109,7 @@ namespace Buttplug.Client
                 if (ws != null)
                 {
                     shouldRaiseDisconnected = true;
+                    disconnectedGeneration = Volatile.Read(ref _connectionGeneration);
                     try
                     {
                         if (ws.State == WebSocketState.Open || ws.State == WebSocketState.CloseReceived)
@@ -152,7 +157,7 @@ namespace Buttplug.Client
 
             if (shouldRaiseDisconnected)
             {
-                RaiseDisconnected();
+                RaiseDisconnected(disconnectedGeneration);
             }
         }
 
@@ -164,18 +169,17 @@ namespace Buttplug.Client
                 throw new ButtplugException("Cannot send messages while disconnected", Error.ErrorClass.ERROR_MSG);
             }
 
-            var returnMsg = PrepareMessage(msg, cancellationToken);
-            var payload = new ArraySegment<byte>(Encoding.UTF8.GetBytes(returnMsg.Message));
-
+            ReturnMessage returnMsg;
             await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                ws = _wsClient;
-                if (ws == null)
+                if (!ReferenceEquals(ws, _wsClient))
                 {
-                    throw new ButtplugException("Cannot send messages while disconnected", Error.ErrorClass.ERROR_MSG);
+                    throw new ButtplugClientConnectorException("Connection changed while waiting to send.");
                 }
 
+                returnMsg = PrepareMessage(msg, cancellationToken);
+                var payload = new ArraySegment<byte>(Encoding.UTF8.GetBytes(returnMsg.Message));
                 await ws.SendAsync(payload, WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
             }
             finally
@@ -186,7 +190,7 @@ namespace Buttplug.Client
             return await returnMsg.Promise.ConfigureAwait(false);
         }
 
-        private async Task RunClientLoop(ClientWebSocket ws, CancellationTokenSource cts)
+        private async Task RunClientLoop(ClientWebSocket ws, CancellationTokenSource cts, long generation)
         {
             var token = cts.Token;
             try
@@ -248,18 +252,24 @@ namespace Buttplug.Client
 
                     // Fail any pending replies so callers aren't left hanging on disconnect.
                     base.Dispose(true);
-                    RaiseDisconnected();
+                    RaiseDisconnected(generation);
                 }
             }
         }
 
-        private void RaiseDisconnected()
+        private void RaiseDisconnected(long generation)
         {
             if (_owningDispatcher != null)
             {
-                _owningDispatcher.Post(_ => Disconnected?.Invoke(this, EventArgs.Empty), null);
+                _owningDispatcher.Post(_ =>
+                {
+                    if (Volatile.Read(ref _connectionGeneration) == generation)
+                    {
+                        Disconnected?.Invoke(this, EventArgs.Empty);
+                    }
+                }, null);
             }
-            else
+            else if (Volatile.Read(ref _connectionGeneration) == generation)
             {
                 Disconnected?.Invoke(this, EventArgs.Empty);
             }

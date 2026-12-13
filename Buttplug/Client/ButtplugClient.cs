@@ -75,7 +75,7 @@ namespace Buttplug.Client
         /// <summary>
         /// Gets a value indicating whether the client is connected to a server.
         /// </summary>
-        public bool Connected => _connector?.Connected == true;
+        public bool Connected => _session?.Connector.Connected == true;
 
         /// <summary>
         /// Ping timer.
@@ -91,11 +91,10 @@ namespace Buttplug.Client
             new ConcurrentDictionary<uint, ButtplugClientDevice>();
 
         /// <summary>
-        /// Connector to use for the client. Can be local (server embedded), IPC, Websocket, etc...
+        /// Active connection session, uniquely identifying each connect/disconnect lifecycle
+        /// even when the same connector instance is reused.
         /// </summary>
-        private IButtplugClientConnector _connector;
-
-        private int _serverDisconnectRaised;
+        private ConnectionSession _session;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ButtplugClient"/> class.
@@ -120,14 +119,12 @@ namespace Buttplug.Client
             ButtplugUtils.ArgumentNotNull(connector, nameof(connector));
 
             // Reset client internals
-            _connector = connector;
-            _serverDisconnectRaised = 0;
-            connector.Disconnected += ConnectorDisconnectedHandler;
-            connector.InvalidMessageReceived += ConnectorErrorHandler;
-            connector.MessageReceived += MessageReceivedHandler;
-            _devices.Clear();
             var handler = new ButtplugClientMessageHandler(connector);
+            var session = new ConnectionSession(this, connector, handler);
+            _session = session;
             _handler = handler;
+            session.Attach();
+            _devices.Clear();
 
             try
             {
@@ -140,7 +137,7 @@ namespace Buttplug.Client
                         if (si.MaxPingTime > 0)
                         {
                             StopPingTimer();
-                            _pingTimer = new Timer(OnPingTimer, connector, 0,
+                            _pingTimer = new Timer(OnPingTimer, session, 0,
                                 Convert.ToInt32(Math.Round(si.MaxPingTime / 2.0, 0)));
                         }
 
@@ -164,32 +161,28 @@ namespace Buttplug.Client
             }
             catch
             {
-                await CleanupFailedConnectionAsync(connector).ConfigureAwait(false);
+                await CleanupFailedConnectionAsync(session).ConfigureAwait(false);
                 throw;
             }
         }
 
-        private async Task CleanupFailedConnectionAsync(IButtplugClientConnector connector)
+        private async Task CleanupFailedConnectionAsync(ConnectionSession session)
         {
-            if (Interlocked.CompareExchange(ref _connector, null, connector) == connector)
+            var owned = Interlocked.CompareExchange(ref _session, null, session) == session;
+            if (owned)
             {
                 StopPingTimer();
             }
 
-            if (connector != null)
+            session.DetachAll();
+            if (owned && session.Connector.Connected)
             {
-                connector.MessageReceived -= MessageReceivedHandler;
-                connector.InvalidMessageReceived -= ConnectorErrorHandler;
-                connector.Disconnected -= ConnectorDisconnectedHandler;
-                if (connector.Connected)
+                try
                 {
-                    try
-                    {
-                        await connector.DisconnectAsync().ConfigureAwait(false);
-                    }
-                    catch
-                    {
-                    }
+                    await session.Connector.DisconnectAsync().ConfigureAwait(false);
+                }
+                catch
+                {
                 }
             }
         }
@@ -199,11 +192,10 @@ namespace Buttplug.Client
         /// </summary>
         public async Task DisconnectAsync()
         {
-            var connector = _connector;
-            var handler = _handler;
-            if (connector == null || !connector.Connected)
+            var session = _session;
+            if (session == null || !session.Connector.Connected)
             {
-                if (connector != null && ReferenceEquals(_connector, connector))
+                if (session != null && ReferenceEquals(_session, session))
                 {
                     StopPingTimer();
                 }
@@ -212,36 +204,32 @@ namespace Buttplug.Client
 
             StopPingTimer();
 
-            if (handler != null)
-            {
-                try
-                {
-                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
-                    {
-                        await handler.SendMessageExpectOk(new Disconnect(), cts.Token).ConfigureAwait(false);
-                    }
-                }
-                catch
-                {
-                    // Older v4.0 servers may not support Disconnect or the transport may already be closing.
-                }
-            }
-
-            connector.MessageReceived -= MessageReceivedHandler;
-            connector.InvalidMessageReceived -= ConnectorErrorHandler;
             try
             {
-                if (connector.Connected)
+                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
                 {
-                    await connector.DisconnectAsync().ConfigureAwait(false);
+                    await session.Handler.SendMessageExpectOk(new Disconnect(), cts.Token).ConfigureAwait(false);
+                }
+            }
+            catch
+            {
+                // Older v4.0 servers may not support Disconnect or the transport may already be closing.
+            }
+
+            session.DetachMessageHandlers();
+            try
+            {
+                if (ReferenceEquals(_session, session) && session.Connector.Connected)
+                {
+                    await session.Connector.DisconnectAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                connector.Disconnected -= ConnectorDisconnectedHandler;
+                session.DetachDisconnectedHandler();
             }
 
-            SignalServerDisconnect(connector, this, EventArgs.Empty);
+            SignalServerDisconnect(session, this, EventArgs.Empty);
         }
 
         private void StopPingTimer()
@@ -356,9 +344,9 @@ namespace Buttplug.Client
             }
         }
 
-        private void ConnectorErrorHandler(object sender, ButtplugExceptionEventArgs exception)
+        private void ConnectorErrorHandler(ConnectionSession session, ButtplugExceptionEventArgs exception)
         {
-            if (sender is IButtplugClientConnector connector && !ReferenceEquals(connector, _connector))
+            if (!ReferenceEquals(session, _session))
             {
                 return;
             }
@@ -366,21 +354,20 @@ namespace Buttplug.Client
             ErrorReceived?.Invoke(this, exception);
         }
 
-        private void ConnectorDisconnectedHandler(object sender, EventArgs eventArgs)
+        private void ConnectorDisconnectedHandler(ConnectionSession session, object sender, EventArgs eventArgs)
         {
-            var connector = sender as IButtplugClientConnector;
-            SignalServerDisconnect(connector, sender, eventArgs);
+            SignalServerDisconnect(session, sender, eventArgs);
         }
 
-        private void SignalServerDisconnect(IButtplugClientConnector connector, object sender, EventArgs eventArgs)
+        private void SignalServerDisconnect(ConnectionSession session, object sender, EventArgs eventArgs)
         {
-            if (connector != null && Interlocked.CompareExchange(ref _connector, null, connector) != connector)
+            if (Interlocked.CompareExchange(ref _session, null, session) != session)
             {
                 return;
             }
 
             StopPingTimer();
-            if (Interlocked.Exchange(ref _serverDisconnectRaised, 1) == 0)
+            if (session.TryMarkDisconnectRaised())
             {
                 ServerDisconnect?.Invoke(sender, eventArgs);
             }
@@ -391,9 +378,9 @@ namespace Buttplug.Client
         /// messages we've sent, or fires an event related to an incoming event, like device
         /// list updates, scanning finished, input readings, etc.
         /// </summary>
-        private async void MessageReceivedHandler(object sender, MessageReceivedEventArgs args)
+        private async void MessageReceivedHandler(ConnectionSession session, MessageReceivedEventArgs args)
         {
-            if (sender is IButtplugClientConnector connector && !ReferenceEquals(connector, _connector))
+            if (!ReferenceEquals(session, _session))
             {
                 return;
             }
@@ -463,18 +450,18 @@ namespace Buttplug.Client
         /// </summary>
         private async void OnPingTimer(object state)
         {
-            if (state is IButtplugClientConnector connector && !ReferenceEquals(connector, _connector))
+            if (!(state is ConnectionSession session) || !ReferenceEquals(session, _session))
             {
                 return;
             }
 
             try
             {
-                await _handler.SendMessageExpectOk(new Ping()).ConfigureAwait(false);
+                await session.Handler.SendMessageExpectOk(new Ping()).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                if (state is IButtplugClientConnector current && !ReferenceEquals(current, _connector))
+                if (!ReferenceEquals(session, _session))
                 {
                     return;
                 }
@@ -485,11 +472,64 @@ namespace Buttplug.Client
                 try
                 {
                     // If SendMessageAsync throws, we're probably already disconnected, but just make sure.
-                    await DisconnectAsync().ConfigureAwait(false);
+                    if (ReferenceEquals(session, _session))
+                    {
+                        await DisconnectAsync().ConfigureAwait(false);
+                    }
                 }
                 catch
                 {
                 }
+            }
+        }
+
+        private sealed class ConnectionSession
+        {
+            private readonly EventHandler _disconnectedHandler;
+            private readonly EventHandler<ButtplugExceptionEventArgs> _errorHandler;
+            private readonly EventHandler<MessageReceivedEventArgs> _messageHandler;
+            private int _disconnectRaised;
+
+            public IButtplugClientConnector Connector { get; }
+
+            public ButtplugClientMessageHandler Handler { get; }
+
+            public ConnectionSession(ButtplugClient client, IButtplugClientConnector connector, ButtplugClientMessageHandler handler)
+            {
+                Connector = connector;
+                Handler = handler;
+                _disconnectedHandler = (sender, args) => client.ConnectorDisconnectedHandler(this, sender, args);
+                _errorHandler = (sender, args) => client.ConnectorErrorHandler(this, args);
+                _messageHandler = (sender, args) => client.MessageReceivedHandler(this, args);
+            }
+
+            public void Attach()
+            {
+                Connector.Disconnected += _disconnectedHandler;
+                Connector.InvalidMessageReceived += _errorHandler;
+                Connector.MessageReceived += _messageHandler;
+            }
+
+            public void DetachMessageHandlers()
+            {
+                Connector.MessageReceived -= _messageHandler;
+                Connector.InvalidMessageReceived -= _errorHandler;
+            }
+
+            public void DetachDisconnectedHandler()
+            {
+                Connector.Disconnected -= _disconnectedHandler;
+            }
+
+            public void DetachAll()
+            {
+                DetachMessageHandlers();
+                DetachDisconnectedHandler();
+            }
+
+            public bool TryMarkDisconnectRaised()
+            {
+                return Interlocked.Exchange(ref _disconnectRaised, 1) == 0;
             }
         }
 

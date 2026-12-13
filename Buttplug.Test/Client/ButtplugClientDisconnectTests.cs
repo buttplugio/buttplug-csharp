@@ -85,11 +85,51 @@ namespace Buttplug.Client.Test
             serverDisconnectCount.Should().Be(2);
         }
 
+        [Test]
+        public async Task TestSameConnectorInstanceReconnectDuringDisconnectDoesNotClobberNewSession()
+        {
+            var client = new ButtplugClient("Test Client");
+            var connector = new ReconnectDuringDisconnectConnector(dropOnFirstDisconnectOnly: true);
+            var reconnectTaskSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var serverDisconnectCount = 0;
+
+            client.ServerDisconnect += async (sender, args) =>
+            {
+                serverDisconnectCount++;
+                if (serverDisconnectCount == 1)
+                {
+                    await client.ConnectAsync(connector);
+                    reconnectTaskSource.TrySetResult(true);
+                }
+            };
+
+            await client.ConnectAsync(connector);
+
+            await client.DisconnectAsync();
+            await reconnectTaskSource.Task;
+
+            client.Connected.Should().BeTrue();
+            connector.Connected.Should().BeTrue();
+            serverDisconnectCount.Should().Be(1);
+
+            await client.StopAllDevicesAsync();
+            await client.DisconnectAsync();
+            serverDisconnectCount.Should().Be(2);
+        }
+
         private class ReconnectDuringDisconnectConnector : DisconnectEventConnector
         {
+            private readonly bool _dropOnFirstDisconnectOnly;
+            private int _disconnectCount;
+
+            public ReconnectDuringDisconnectConnector(bool dropOnFirstDisconnectOnly = false)
+            {
+                _dropOnFirstDisconnectOnly = dropOnFirstDisconnectOnly;
+            }
+
             public override async Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken token = default)
             {
-                if (msg is Disconnect)
+                if (msg is Disconnect && (!_dropOnFirstDisconnectOnly || Interlocked.Increment(ref _disconnectCount) == 1))
                 {
                     // Simulate server dropping connection before acking Disconnect
                     await DisconnectAsync(token);

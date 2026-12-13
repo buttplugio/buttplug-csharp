@@ -209,6 +209,122 @@ namespace Buttplug.Client.Test
             }
         }
 
+        [Test]
+        public async Task TestQueuedSendRejectsWhenConnectionChanges()
+        {
+            var parser = new ButtplugJsonMessageParser();
+            var connectionIndex = 0;
+            var messagesReceivedOnSecondConnection = new List<string>();
+
+            await using var server = new LoopbackWebSocketServer(async (ws, ct) =>
+            {
+                var connId = Interlocked.Increment(ref connectionIndex);
+                while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+                {
+                    var text = await ReadTextMessageAsync(ws, ct);
+                    if (text == null)
+                    {
+                        break;
+                    }
+
+                    if (connId == 2)
+                    {
+                        messagesReceivedOnSecondConnection.Add(text);
+                    }
+
+                    foreach (var msg in parser.Deserialize(text))
+                    {
+                        var ok = parser.Serialize(new Ok(msg.Id));
+                        await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(ok)), WebSocketMessageType.Text, true, ct);
+                    }
+                }
+            }, acceptMultiple: true);
+
+            var connector = new ButtplugWebsocketConnector(server.Uri);
+            await connector.ConnectAsync();
+
+            // Hold _sendLock so the queued SendAsync waits across disconnect + reconnect
+            await connector._sendLock.WaitAsync();
+            Task<ButtplugMessage> staleSendTask;
+            try
+            {
+                staleSendTask = connector.SendAsync(OutputCmd.Create(0, 0, OutputType.Vibrate, 10), CancellationToken.None);
+
+                // Disconnect and reconnect on the same connector while staleSendTask is queued
+                await connector.DisconnectAsync();
+                await connector.ConnectAsync();
+            }
+            finally
+            {
+                connector._sendLock.Release();
+            }
+
+            Func<Task> awaitStale = async () => await staleSendTask;
+            await awaitStale.Should().ThrowAsync<ButtplugClientConnectorException>()
+                .WithMessage("*Connection changed*");
+
+            // Confirm the replacement connection works and never received the stale OutputCmd
+            var pingResp = await connector.SendAsync(new Ping(), CancellationToken.None);
+            pingResp.Should().BeOfType<Ok>();
+            messagesReceivedOnSecondConnection.Should().NotContain(m => m.Contains("OutputCmd"));
+
+            await connector.DisconnectAsync();
+        }
+
+        [Test]
+        public async Task TestDelayedDisconnectNotificationDoesNotFireAfterSameInstanceReconnect()
+        {
+            var parser = new ButtplugJsonMessageParser();
+
+            await using var server = new LoopbackWebSocketServer(async (ws, ct) =>
+            {
+                while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+                {
+                    var text = await ReadTextMessageAsync(ws, ct);
+                    if (text == null)
+                    {
+                        break;
+                    }
+
+                    foreach (var msg in parser.Deserialize(text))
+                    {
+                        var ok = parser.Serialize(new Ok(msg.Id));
+                        await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(ok)), WebSocketMessageType.Text, true, ct);
+                    }
+                }
+            }, acceptMultiple: true);
+
+            var prevCtx = SynchronizationContext.Current;
+            var queuedCtx = new QueuedPostSynchronizationContext();
+            SynchronizationContext.SetSynchronizationContext(queuedCtx);
+            ButtplugWebsocketConnector connector;
+            try
+            {
+                connector = new ButtplugWebsocketConnector(server.Uri);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(prevCtx);
+            }
+
+            var disconnectedCount = 0;
+            connector.Disconnected += (sender, args) => disconnectedCount++;
+
+            await connector.ConnectAsync();
+            await connector.DisconnectAsync();
+
+            // Reconnect BEFORE flushing the posted Disconnected callback from generation 1
+            await connector.ConnectAsync();
+            queuedCtx.Flush();
+
+            disconnectedCount.Should().Be(0, "stale Disconnected callback from generation 1 must be ignored after generation 2 connects");
+            connector.Connected.Should().BeTrue();
+
+            await connector.DisconnectAsync();
+            queuedCtx.Flush();
+            disconnectedCount.Should().Be(1);
+        }
+
         private static async Task<string> ReadTextMessageAsync(WebSocket ws, CancellationToken ct)
         {
             var buffer = new byte[4096];
@@ -245,6 +361,37 @@ namespace Buttplug.Client.Test
             public override void Post(SendOrPostCallback d, object state)
             {
                 ThreadPool.QueueUserWorkItem(_ => d(state));
+            }
+        }
+
+        private sealed class QueuedPostSynchronizationContext : SynchronizationContext
+        {
+            private readonly Queue<Action> _queue = new Queue<Action>();
+
+            public override void Post(SendOrPostCallback d, object state)
+            {
+                lock (_queue)
+                {
+                    _queue.Enqueue(() => d(state));
+                }
+            }
+
+            public void Flush()
+            {
+                while (true)
+                {
+                    Action next;
+                    lock (_queue)
+                    {
+                        if (_queue.Count == 0)
+                        {
+                            return;
+                        }
+                        next = _queue.Dequeue();
+                    }
+
+                    next();
+                }
             }
         }
 
