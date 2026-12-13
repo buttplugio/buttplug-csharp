@@ -206,6 +206,19 @@ namespace Buttplug.Client
         /// Sends an input command to the first feature that supports the command's input type.
         /// For Read commands, returns the reading. For Subscribe/Unsubscribe, returns null.
         /// </summary>
+        /// <remarks>
+        /// In 5.x, this device-level method selects the first feature matching <see cref="DeviceInputCommand.InputType"/>
+        /// without filtering by <see cref="DeviceInputCommand.CommandType"/>. When a device exposes multiple sensors of the
+        /// same input type with different supported commands, a generic control panel should inspect features explicitly
+        /// rather than assuming this method targets a compatible feature:
+        /// <code>
+        /// foreach (var feature in device.GetFeaturesWithInput(InputType.Pressure))
+        /// {
+        ///     if (feature.HasInput(InputType.Pressure, InputCommandType.Subscribe))
+        ///         await feature.RunInputAsync(DeviceInput.Pressure.Subscribe(), token);
+        /// }
+        /// </code>
+        /// </remarks>
         /// <param name="command">The input command to send.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The input reading for Read commands, null for Subscribe/Unsubscribe.</returns>

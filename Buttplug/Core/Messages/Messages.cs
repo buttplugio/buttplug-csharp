@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.Serialization;
 
 using Newtonsoft.Json;
@@ -84,9 +85,69 @@ namespace Buttplug.Core.Messages
 
     internal static class ProtocolEnumExtensions
     {
+        private static readonly EnumWireMap<OutputType> OutputTypeMap = new EnumWireMap<OutputType>();
+        private static readonly EnumWireMap<InputType> InputTypeMap = new EnumWireMap<InputType>();
+
+        internal static string ToWireString(this OutputType type)
+        {
+            return OutputTypeMap.ToWireString(type);
+        }
+
         internal static string ToWireString(this InputType type)
         {
-            return type == InputType.RSSI ? "Rssi" : type.ToString();
+            return InputTypeMap.ToWireString(type);
+        }
+
+        internal static bool TryParseOutputType(string wireName, out OutputType outputType)
+        {
+            return OutputTypeMap.TryParse(wireName, out outputType);
+        }
+
+        internal static bool TryParseInputType(string wireName, out InputType inputType)
+        {
+            return InputTypeMap.TryParse(wireName, out inputType);
+        }
+
+        private sealed class EnumWireMap<TEnum>
+            where TEnum : struct
+        {
+            private readonly Dictionary<TEnum, string> _toWire;
+            private readonly Dictionary<string, TEnum> _fromWire;
+
+            public EnumWireMap()
+            {
+                _toWire = new Dictionary<TEnum, string>();
+                _fromWire = new Dictionary<string, TEnum>(StringComparer.Ordinal);
+
+                var fields = typeof(TEnum).GetFields(BindingFlags.Public | BindingFlags.Static);
+                foreach (var field in fields)
+                {
+                    var value = (TEnum)field.GetValue(null);
+                    var enumMember = field.GetCustomAttribute<EnumMemberAttribute>(false);
+                    var wireName = enumMember != null && !string.IsNullOrEmpty(enumMember.Value)
+                        ? enumMember.Value
+                        : field.Name;
+
+                    _toWire[value] = wireName;
+                    _fromWire[wireName] = value;
+                }
+            }
+
+            public string ToWireString(TEnum value)
+            {
+                return _toWire.TryGetValue(value, out var wireName) ? wireName : value.ToString();
+            }
+
+            public bool TryParse(string wireName, out TEnum value)
+            {
+                if (wireName == null)
+                {
+                    value = default(TEnum);
+                    return false;
+                }
+
+                return _fromWire.TryGetValue(wireName, out value);
+            }
         }
     }
 
@@ -244,7 +305,7 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public bool HasOutput(OutputType type)
         {
-            return Output != null && Output.ContainsKey(type.ToString());
+            return Output != null && Output.ContainsKey(type.ToWireString());
         }
 
         /// <summary>
@@ -260,11 +321,12 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public DeviceFeatureOutput GetOutput(OutputType type)
         {
-            if (Output == null || !Output.ContainsKey(type.ToString()))
+            var key = type.ToWireString();
+            if (Output == null || !Output.TryGetValue(key, out var output))
             {
                 return null;
             }
-            return Output[type.ToString()];
+            return output;
         }
 
         /// <summary>
@@ -917,7 +979,7 @@ namespace Buttplug.Core.Messages
         public static OutputCmd Create(uint deviceIndex, uint featureIndex, OutputType outputType, int value, uint id = ButtplugConsts.DefaultMsgId)
         {
             var cmd = new OutputCmd(deviceIndex, featureIndex, id);
-            cmd.Command[outputType.ToString()] = new OutputCommandValue(value);
+            cmd.Command[outputType.ToWireString()] = new OutputCommandValue(value);
             return cmd;
         }
 
@@ -927,7 +989,7 @@ namespace Buttplug.Core.Messages
         public static OutputCmd CreatePositionWithDuration(uint deviceIndex, uint featureIndex, int position, uint duration, uint id = ButtplugConsts.DefaultMsgId)
         {
             var cmd = new OutputCmd(deviceIndex, featureIndex, id);
-            cmd.Command[OutputType.HwPositionWithDuration.ToString()] = new OutputCommandValueWithDuration(position, duration);
+            cmd.Command[OutputType.HwPositionWithDuration.ToWireString()] = new OutputCommandValueWithDuration(position, duration);
             return cmd;
         }
 
@@ -936,7 +998,7 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public OutputCmd WithValue(OutputType outputType, int value)
         {
-            Command[outputType.ToString()] = new OutputCommandValue(value);
+            Command[outputType.ToWireString()] = new OutputCommandValue(value);
             return this;
         }
 
@@ -945,7 +1007,7 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public OutputCmd WithPositionAndDuration(int position, uint duration)
         {
-            Command[OutputType.HwPositionWithDuration.ToString()] = new OutputCommandValueWithDuration(position, duration);
+            Command[OutputType.HwPositionWithDuration.ToWireString()] = new OutputCommandValueWithDuration(position, duration);
             return this;
         }
     }

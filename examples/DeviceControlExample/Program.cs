@@ -27,17 +27,22 @@ if (client.Devices.Length == 0)
 var device = client.Devices[0];
 Console.WriteLine($"\nUsing device: {device.Name}");
 
-// Show what output types this device supports
+// Show what output and input types this device supports
 Console.WriteLine("\nSupported output types:");
 foreach (var feature in device.Features.Values)
 {
-    var outputs = feature.FeatureDefinition.Output;
-    if (outputs != null)
+    foreach (var outputType in feature.OutputTypes)
     {
-        foreach (var outputType in outputs)
-        {
-            Console.WriteLine($"  - {outputType} (Feature {feature.FeatureIndex}: {feature.FeatureDescription})");
-        }
+        Console.WriteLine($"  - {outputType} (Feature {feature.FeatureIndex}: {feature.FeatureDescription})");
+    }
+}
+
+Console.WriteLine("\nSupported input types:");
+foreach (var feature in device.Features.Values)
+{
+    foreach (var inputType in feature.InputTypes)
+    {
+        Console.WriteLine($"  - {inputType} (Feature {feature.FeatureIndex}: {feature.FeatureDescription})");
     }
 }
 
@@ -91,6 +96,16 @@ if (device.HasInput(InputType.Battery))
 {
     var battery = await device.BatteryAsync();
     Console.WriteLine($"Battery: {battery * 100:F0}%");
+}
+
+// Select a specific sensor feature that supports the desired input command
+foreach (var feature in device.GetFeaturesWithInput(InputType.Pressure))
+{
+    if (feature.HasInput(InputType.Pressure, InputCommandType.Subscribe))
+    {
+        await feature.RunInputAsync(DeviceInput.Pressure.Subscribe());
+        Console.WriteLine($"Subscribed to pressure updates on Feature {feature.FeatureIndex}.");
+    }
 }
 
 Console.WriteLine("\nPress Enter to disconnect...");

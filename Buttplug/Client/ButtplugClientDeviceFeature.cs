@@ -4,6 +4,9 @@
 // Licensed under the BSD 3-Clause license. See LICENSE file in the project root for full license information.
 // </copyright>
 
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,7 +40,21 @@ namespace Buttplug.Client
         /// </summary>
         public DeviceFeature FeatureDefinition { get; }
 
+        /// <summary>
+        /// Gets the typed output capabilities supported by this feature.
+        /// Unknown wire keys are omitted; inspect <see cref="FeatureDefinition"/> for raw capability entries.
+        /// </summary>
+        public IReadOnlyList<OutputType> OutputTypes { get; }
+
+        /// <summary>
+        /// Gets the typed input capabilities supported by this feature.
+        /// Unknown wire keys are omitted; inspect <see cref="FeatureDefinition"/> for raw capability entries.
+        /// </summary>
+        public IReadOnlyList<InputType> InputTypes { get; }
+
         private readonly ButtplugClientMessageHandler _handler;
+
+        private delegate bool TryParseWireName<T>(string wireName, out T value);
 
         internal ButtplugClientDeviceFeature(
             ButtplugClientDevice device,
@@ -49,6 +66,12 @@ namespace Buttplug.Client
             FeatureDescription = feature.FeatureDescription;
             FeatureDefinition = feature;
             _handler = handler;
+            OutputTypes = ParseCapabilityTypes<OutputType, DeviceFeatureOutput>(
+                feature.Output,
+                ProtocolEnumExtensions.TryParseOutputType);
+            InputTypes = ParseCapabilityTypes<InputType, DeviceFeatureInput>(
+                feature.Input,
+                ProtocolEnumExtensions.TryParseInputType);
         }
 
         /// <summary>
@@ -65,6 +88,21 @@ namespace Buttplug.Client
         public bool HasInput(InputType inputType)
         {
             return FeatureDefinition.HasInput(inputType);
+        }
+
+        /// <summary>
+        /// Checks if this feature supports both the specified input type and input command.
+        /// </summary>
+        /// <param name="inputType">The input type to check.</param>
+        /// <param name="commandType">The input command type to check.</param>
+        /// <returns>
+        /// <see langword="true"/> if the input type is supported and its command list contains <paramref name="commandType"/>;
+        /// otherwise <see langword="false"/>.
+        /// </returns>
+        public bool HasInput(InputType inputType, InputCommandType commandType)
+        {
+            var input = FeatureDefinition.GetInput(inputType);
+            return input?.Command != null && input.Command.Contains(commandType);
         }
 
         /// <summary>
@@ -158,10 +196,10 @@ namespace Buttplug.Client
                     $"Supported inputs: {supportedList}.");
             }
 
-            var inputDef = FeatureDefinition.GetInput(command.InputType);
-            if (inputDef?.Command != null && !inputDef.Command.Contains(command.CommandType))
+            if (!HasInput(command.InputType, command.CommandType))
             {
-                var supportedCommands = inputDef.Command.Length > 0
+                var inputDef = FeatureDefinition.GetInput(command.InputType);
+                var supportedCommands = inputDef?.Command != null && inputDef.Command.Length > 0
                     ? string.Join(", ", inputDef.Command)
                     : "none";
                 throw new ButtplugDeviceException(
@@ -213,6 +251,29 @@ namespace Buttplug.Client
             await _handler.SendMessageExpectOk(
                 new StopCmd(deviceIndex: Device.Index, featureIndex: FeatureIndex, inputs: inputs, outputs: outputs),
                 token).ConfigureAwait(false);
+        }
+
+        private static IReadOnlyList<T> ParseCapabilityTypes<T, TDef>(
+            Dictionary<string, TDef> capabilities,
+            TryParseWireName<T> tryParse)
+        {
+            if (capabilities == null || capabilities.Count == 0)
+            {
+                return Array.Empty<T>();
+            }
+
+            var parsed = new List<T>(capabilities.Count);
+            foreach (var key in capabilities.Keys)
+            {
+                if (tryParse(key, out var value))
+                {
+                    parsed.Add(value);
+                }
+            }
+
+            return parsed.Count == 0
+                ? (IReadOnlyList<T>)Array.Empty<T>()
+                : new ReadOnlyCollection<T>(parsed);
         }
     }
 }
