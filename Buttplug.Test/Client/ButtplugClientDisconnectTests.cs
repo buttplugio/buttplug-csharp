@@ -49,6 +49,58 @@ namespace Buttplug.Client.Test
             errors.Should().BeEmpty();
         }
 
+        [Test]
+        public async Task TestDisconnectAsyncDoesNotClobberReplacementConnection()
+        {
+            var client = new ButtplugClient("Test Client");
+            var firstConnector = new ReconnectDuringDisconnectConnector();
+            var secondConnector = new DisconnectEventConnector();
+            var reconnectTaskSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var serverDisconnectCount = 0;
+
+            client.ServerDisconnect += async (sender, args) =>
+            {
+                serverDisconnectCount++;
+                if (serverDisconnectCount == 1)
+                {
+                    await client.ConnectAsync(secondConnector);
+                    reconnectTaskSource.TrySetResult(true);
+                }
+            };
+
+            await client.ConnectAsync(firstConnector);
+
+            // Start DisconnectAsync; firstConnector simulates server closing before ack,
+            // which fires ServerDisconnect and triggers reconnect to secondConnector before DisconnectAsync finishes.
+            await client.DisconnectAsync();
+            await reconnectTaskSource.Task;
+
+            client.Connected.Should().BeTrue();
+            secondConnector.Connected.Should().BeTrue();
+            serverDisconnectCount.Should().Be(1);
+
+            // Verify commands still work on the replacement connection
+            await client.StopAllDevicesAsync();
+            await client.DisconnectAsync();
+            serverDisconnectCount.Should().Be(2);
+        }
+
+        private class ReconnectDuringDisconnectConnector : DisconnectEventConnector
+        {
+            public override async Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken token = default)
+            {
+                if (msg is Disconnect)
+                {
+                    // Simulate server dropping connection before acking Disconnect
+                    await DisconnectAsync(token);
+                    await Task.Delay(25, CancellationToken.None);
+                    throw new ButtplugClientConnectorException("Server closed connection.");
+                }
+
+                return await base.SendAsync(msg, token);
+            }
+        }
+
         private class DisconnectEventConnector : IButtplugClientConnector
         {
             private readonly uint _maxPingTime;
@@ -81,7 +133,7 @@ namespace Buttplug.Client.Test
                 return Task.CompletedTask;
             }
 
-            public Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken token = default)
+            public virtual Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken token = default)
             {
                 ButtplugMessage response;
                 switch (msg)

@@ -162,6 +162,53 @@ namespace Buttplug.Client.Test
             await disconnectTask;
         }
 
+        [Test]
+        public async Task TestRapidReconnectDoesNotDisposeReplacementSocket()
+        {
+            var parser = new ButtplugJsonMessageParser();
+
+            await using var server = new LoopbackWebSocketServer(async (ws, ct) =>
+            {
+                while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+                {
+                    var text = await ReadTextMessageAsync(ws, ct);
+                    if (text == null)
+                    {
+                        break;
+                    }
+
+                    foreach (var msg in parser.Deserialize(text))
+                    {
+                        var ok = parser.Serialize(new Ok(msg.Id));
+                        await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(ok)), WebSocketMessageType.Text, true, ct);
+                    }
+                }
+            }, acceptMultiple: true);
+
+            var connector = new ButtplugWebsocketConnector(server.Uri);
+
+            for (var i = 0; i < 5; i++)
+            {
+                await connector.ConnectAsync();
+                var resp = await connector.SendAsync(new Ping(), CancellationToken.None);
+                resp.Should().BeOfType<Ok>();
+                await connector.DisconnectAsync();
+            }
+
+            // Final reconnect and verify the socket remains healthy
+            await connector.ConnectAsync();
+            try
+            {
+                var finalResp = await connector.SendAsync(new Ping(), CancellationToken.None);
+                finalResp.Should().BeOfType<Ok>();
+                connector.Connected.Should().BeTrue();
+            }
+            finally
+            {
+                await connector.DisconnectAsync();
+            }
+        }
+
         private static async Task<string> ReadTextMessageAsync(WebSocket ws, CancellationToken ct)
         {
             var buffer = new byte[4096];
@@ -209,24 +256,28 @@ namespace Buttplug.Client.Test
 
             public Uri Uri { get; }
 
-            public LoopbackWebSocketServer(Func<WebSocket, CancellationToken, Task> handler, int port = 0)
+            public LoopbackWebSocketServer(Func<WebSocket, CancellationToken, Task> handler, int port = 0, bool acceptMultiple = false)
             {
                 _listener = new TcpListener(IPAddress.Loopback, port);
                 _listener.Start();
                 var boundPort = ((IPEndPoint)_listener.LocalEndpoint).Port;
                 Uri = new Uri($"ws://127.0.0.1:{boundPort}/");
-                _acceptTask = Task.Run(() => AcceptLoopAsync(handler, _cts.Token));
+                _acceptTask = Task.Run(() => AcceptLoopAsync(handler, acceptMultiple, _cts.Token));
             }
 
-            private async Task AcceptLoopAsync(Func<WebSocket, CancellationToken, Task> handler, CancellationToken ct)
+            private async Task AcceptLoopAsync(Func<WebSocket, CancellationToken, Task> handler, bool acceptMultiple, CancellationToken ct)
             {
                 try
                 {
-                    using var tcpClient = await _listener.AcceptTcpClientAsync(ct);
-                    using var stream = tcpClient.GetStream();
-                    await PerformWebSocketHandshakeAsync(stream, ct);
-                    using var ws = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.FromMinutes(1));
-                    await handler(ws, ct);
+                    do
+                    {
+                        using var tcpClient = await _listener.AcceptTcpClientAsync(ct);
+                        using var stream = tcpClient.GetStream();
+                        await PerformWebSocketHandshakeAsync(stream, ct);
+                        using var ws = WebSocket.CreateFromStream(stream, isServer: true, subProtocol: null, keepAliveInterval: TimeSpan.FromMinutes(1));
+                        await handler(ws, ct);
+                    }
+                    while (acceptMultiple && !ct.IsCancellationRequested);
                 }
                 catch (OperationCanceledException)
                 {
