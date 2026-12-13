@@ -69,6 +69,10 @@ namespace Buttplug.Client
                     _readTask = null;
                 }
 
+                // Advance generation before awaiting ConnectAsync so any delayed Disconnected
+                // notification from a previous session cannot fire while reconnecting.
+                var generation = Interlocked.Increment(ref _connectionGeneration);
+
                 var ws = new ClientWebSocket();
                 try
                 {
@@ -81,7 +85,6 @@ namespace Buttplug.Client
                 }
 
                 var cts = new CancellationTokenSource();
-                var generation = Interlocked.Increment(ref _connectionGeneration);
                 _readLoopCancellationToken?.Dispose();
                 _readLoopCancellationToken = cts;
                 _wsClient = ws;

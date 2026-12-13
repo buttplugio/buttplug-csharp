@@ -366,6 +366,7 @@ namespace Buttplug.Client
                 return;
             }
 
+            session.DetachAll();
             StopPingTimer();
             if (session.TryMarkDisconnectRaised())
             {
