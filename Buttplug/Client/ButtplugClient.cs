@@ -225,18 +225,6 @@ namespace Buttplug.Client
                 return;
             }
 
-            try
-            {
-                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
-                {
-                    await session.Handler.SendMessageExpectOk(new Disconnect(), cts.Token).ConfigureAwait(false);
-                }
-            }
-            catch
-            {
-                // Older v4.0 servers may not support Disconnect or the transport may already be closing.
-            }
-
             session.DetachMessageHandlers();
             try
             {

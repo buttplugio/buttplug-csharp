@@ -31,7 +31,7 @@ namespace Buttplug.Client.Test
             await client.DisconnectAsync();
 
             disconnectCount.Should().Be(1);
-            connector.SentDisconnectMessage.Should().BeTrue();
+            connector.SentDisconnectMessage.Should().BeFalse();
         }
 
         [Test]
@@ -618,7 +618,7 @@ namespace Buttplug.Client.Test
             Volatile.Read(ref pingCount).Should().Be(pingsAfterDispose);
             client.Connected.Should().BeFalse();
             connector.Connected.Should().BeFalse();
-            connector.SentDisconnectMessage.Should().BeTrue();
+            connector.SentDisconnectMessage.Should().BeFalse();
             serverDisconnectCount.Should().Be(1);
             AssertNoActiveSubscriptions(connector);
 
@@ -660,7 +660,7 @@ namespace Buttplug.Client.Test
             Volatile.Read(ref pingCount).Should().Be(pingsAfterDispose);
             client.Connected.Should().BeFalse();
             connector.Connected.Should().BeFalse();
-            connector.SentDisconnectMessage.Should().BeTrue();
+            connector.SentDisconnectMessage.Should().BeFalse();
             serverDisconnectCount.Should().Be(1);
             AssertNoActiveSubscriptions(connector);
 
@@ -1019,17 +1019,13 @@ namespace Buttplug.Client.Test
                 _dropOnFirstDisconnectOnly = dropOnFirstDisconnectOnly;
             }
 
-            public override async Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken token = default)
+            public override async Task DisconnectAsync(CancellationToken token = default)
             {
-                if (msg is Disconnect && (!_dropOnFirstDisconnectOnly || Interlocked.Increment(ref _disconnectCount) == 1))
+                await base.DisconnectAsync(token);
+                if (!_dropOnFirstDisconnectOnly || Interlocked.Increment(ref _disconnectCount) == 1)
                 {
-                    // Simulate server dropping connection before acking Disconnect
-                    await DisconnectAsync(token);
                     await Task.Delay(25, CancellationToken.None);
-                    throw new ButtplugClientConnectorException("Server closed connection.");
                 }
-
-                return await base.SendAsync(msg, token);
             }
         }
 
@@ -1058,7 +1054,7 @@ namespace Buttplug.Client.Test
                 return Task.CompletedTask;
             }
 
-            public Task DisconnectAsync(CancellationToken token = default)
+            public virtual Task DisconnectAsync(CancellationToken token = default)
             {
                 Connected = false;
                 Disconnected?.Invoke(this, EventArgs.Empty);
