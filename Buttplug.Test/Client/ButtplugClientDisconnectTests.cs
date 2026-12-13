@@ -30,10 +30,34 @@ namespace Buttplug.Client.Test
             await client.DisconnectAsync();
 
             disconnectCount.Should().Be(1);
+            connector.SentDisconnectMessage.Should().BeTrue();
+        }
+
+        [Test]
+        public async Task TestDisconnectAsyncStopsPingTimer()
+        {
+            var client = new ButtplugClient("Test Client");
+            var connector = new DisconnectEventConnector(maxPingTime: 60);
+            var errors = new List<ButtplugException>();
+            client.ErrorReceived += (sender, args) => errors.Add(args.Exception);
+
+            await client.ConnectAsync(connector);
+            await client.DisconnectAsync();
+
+            // Wait longer than several ping intervals to verify the timer is stopped
+            await Task.Delay(200);
+            errors.Should().BeEmpty();
         }
 
         private class DisconnectEventConnector : IButtplugClientConnector
         {
+            private readonly uint _maxPingTime;
+
+            public DisconnectEventConnector(uint maxPingTime = 0)
+            {
+                _maxPingTime = maxPingTime;
+            }
+
             public event EventHandler<MessageReceivedEventArgs> MessageReceived;
 
             public event EventHandler<ButtplugExceptionEventArgs> InvalidMessageReceived;
@@ -41,6 +65,8 @@ namespace Buttplug.Client.Test
             public event EventHandler Disconnected;
 
             public bool Connected { get; private set; }
+
+            public bool SentDisconnectMessage { get; private set; }
 
             public Task ConnectAsync(CancellationToken token = default)
             {
@@ -61,10 +87,14 @@ namespace Buttplug.Client.Test
                 switch (msg)
                 {
                     case RequestServerInfo _:
-                        response = new ServerInfo("Test Server", ButtplugConsts.ProtocolVersionMajor, ButtplugConsts.ProtocolVersionMinor, 0, msg.Id);
+                        response = new ServerInfo("Test Server", ButtplugConsts.ProtocolVersionMajor, ButtplugConsts.ProtocolVersionMinor, _maxPingTime, msg.Id);
                         break;
                     case RequestDeviceList _:
                         response = new DeviceList(new Dictionary<uint, DeviceInfo>(), msg.Id);
+                        break;
+                    case Disconnect _:
+                        SentDisconnectMessage = true;
+                        response = new Ok(msg.Id);
                         break;
                     default:
                         response = new Ok(msg.Id);

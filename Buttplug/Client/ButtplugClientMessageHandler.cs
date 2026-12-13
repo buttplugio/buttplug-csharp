@@ -51,7 +51,7 @@ namespace Buttplug.Client
                 case Error err:
                     throw ButtplugException.FromError(err);
                 default:
-                    throw new ButtplugMessageException($"Message type {msg.Name} not handled by SendMessageExpectOk", msg.Id);
+                    throw new ButtplugMessageException($"Message type {result.Name} not handled by SendMessageExpectOk", result.Id);
             }
         }
     }

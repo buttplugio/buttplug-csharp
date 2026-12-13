@@ -66,10 +66,32 @@ namespace Buttplug.Client
         /// <returns>The calculated step value.</returns>
         public int ToStepValue(int maxSteps)
         {
+            return ToStepValue(0, maxSteps);
+        }
+
+        /// <summary>
+        /// Converts this value to an actual step value given min and max step counts.
+        /// </summary>
+        /// <param name="minSteps">The minimum step value (negative for reverse rotation).</param>
+        /// <param name="maxSteps">The maximum step value.</param>
+        /// <returns>The calculated step value.</returns>
+        public int ToStepValue(int minSteps, int maxSteps)
+        {
             if (_steps.HasValue)
             {
                 return _steps.Value;
             }
+
+            if (!_percent.HasValue)
+            {
+                return 0;
+            }
+
+            if (_percent.Value < 0)
+            {
+                return (int)Math.Floor(_percent.Value * minSteps * -1);
+            }
+
             return (int)Math.Ceiling(_percent.Value * maxSteps);
         }
     }
@@ -191,47 +213,47 @@ namespace Buttplug.Client
         /// <summary>
         /// Builder for Vibrate commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Vibrate => new DeviceOutputValueBuilder(OutputType.Vibrate);
+        public static DeviceOutputValueBuilder Vibrate { get; } = new DeviceOutputValueBuilder(OutputType.Vibrate);
 
         /// <summary>
         /// Builder for Rotate commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Rotate => new DeviceOutputValueBuilder(OutputType.Rotate);
+        public static DeviceOutputValueBuilder Rotate { get; } = new DeviceOutputValueBuilder(OutputType.Rotate);
 
         /// <summary>
         /// Builder for Oscillate commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Oscillate => new DeviceOutputValueBuilder(OutputType.Oscillate);
+        public static DeviceOutputValueBuilder Oscillate { get; } = new DeviceOutputValueBuilder(OutputType.Oscillate);
 
         /// <summary>
         /// Builder for Constrict commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Constrict => new DeviceOutputValueBuilder(OutputType.Constrict);
+        public static DeviceOutputValueBuilder Constrict { get; } = new DeviceOutputValueBuilder(OutputType.Constrict);
 
         /// <summary>
         /// Builder for Temperature commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Temperature => new DeviceOutputValueBuilder(OutputType.Temperature);
+        public static DeviceOutputValueBuilder Temperature { get; } = new DeviceOutputValueBuilder(OutputType.Temperature);
 
         /// <summary>
         /// Builder for Led commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Led => new DeviceOutputValueBuilder(OutputType.Led);
+        public static DeviceOutputValueBuilder Led { get; } = new DeviceOutputValueBuilder(OutputType.Led);
 
         /// <summary>
         /// Builder for Spray commands.
         /// </summary>
-        public static DeviceOutputValueBuilder Spray => new DeviceOutputValueBuilder(OutputType.Spray);
+        public static DeviceOutputValueBuilder Spray { get; } = new DeviceOutputValueBuilder(OutputType.Spray);
 
         /// <summary>
         /// Builder for Position commands (without duration).
         /// </summary>
-        public static DeviceOutputValueBuilder Position => new DeviceOutputValueBuilder(OutputType.Position);
+        public static DeviceOutputValueBuilder Position { get; } = new DeviceOutputValueBuilder(OutputType.Position);
 
         /// <summary>
         /// Builder for PositionWithDuration commands.
         /// </summary>
-        public static DeviceOutputPositionWithDurationBuilder PositionWithDuration => new DeviceOutputPositionWithDurationBuilder();
+        public static DeviceOutputPositionWithDurationBuilder PositionWithDuration { get; } = new DeviceOutputPositionWithDurationBuilder();
     }
 
     /// <summary>
@@ -318,31 +340,31 @@ namespace Buttplug.Client
         /// <summary>
         /// Builder for Battery commands.
         /// </summary>
-        public static DeviceInputBuilder Battery => new DeviceInputBuilder(InputType.Battery);
+        public static DeviceInputBuilder Battery { get; } = new DeviceInputBuilder(InputType.Battery);
 
         /// <summary>
         /// Builder for RSSI commands.
         /// </summary>
-        public static DeviceInputBuilder RSSI => new DeviceInputBuilder(InputType.RSSI);
+        public static DeviceInputBuilder RSSI { get; } = new DeviceInputBuilder(InputType.RSSI);
 
         /// <summary>
         /// Builder for Button commands.
         /// </summary>
-        public static DeviceInputBuilder Button => new DeviceInputBuilder(InputType.Button);
+        public static DeviceInputBuilder Button { get; } = new DeviceInputBuilder(InputType.Button);
 
         /// <summary>
         /// Builder for Pressure commands.
         /// </summary>
-        public static DeviceInputBuilder Pressure => new DeviceInputBuilder(InputType.Pressure);
+        public static DeviceInputBuilder Pressure { get; } = new DeviceInputBuilder(InputType.Pressure);
 
         /// <summary>
         /// Builder for Depth commands.
         /// </summary>
-        public static DeviceInputBuilder Depth => new DeviceInputBuilder(InputType.Depth);
+        public static DeviceInputBuilder Depth { get; } = new DeviceInputBuilder(InputType.Depth);
 
         /// <summary>
         /// Builder for Position commands.
         /// </summary>
-        public static DeviceInputBuilder Position => new DeviceInputBuilder(InputType.Position);
+        public static DeviceInputBuilder Position { get; } = new DeviceInputBuilder(InputType.Position);
     }
 }

@@ -108,14 +108,16 @@ namespace Buttplug.Client
 
             // Get the output definition to determine step range
             var outputDef = FeatureDefinition.GetOutput(command.OutputType);
+            int minSteps = command.OutputType == OutputType.Rotate ? -100 : 0; // Default if not specified
             int maxSteps = 100; // Default if not specified
             if (outputDef?.Value != null && outputDef.Value.Length >= 2)
             {
+                minSteps = outputDef.Value[0];
                 maxSteps = outputDef.Value[1];
             }
 
             // Convert to actual step value
-            int actualValue = command.Value.ToStepValue(maxSteps);
+            int actualValue = command.Value.ToStepValue(minSteps, maxSteps);
 
             OutputCmd cmd;
             if (command.OutputType == OutputType.HwPositionWithDuration)
@@ -156,6 +158,17 @@ namespace Buttplug.Client
                     $"Supported inputs: {supportedList}.");
             }
 
+            var inputDef = FeatureDefinition.GetInput(command.InputType);
+            if (inputDef?.Command != null && !inputDef.Command.Contains(command.CommandType))
+            {
+                var supportedCommands = inputDef.Command.Length > 0
+                    ? string.Join(", ", inputDef.Command)
+                    : "none";
+                throw new ButtplugDeviceException(
+                    $"Feature {FeatureIndex} ({FeatureDescription}) on device '{Device.Name}' does not support input command '{command.CommandType}' for '{command.InputType}'. " +
+                    $"Supported commands: {supportedCommands}.");
+            }
+
             var cmd = new InputCmd(Device.Index, FeatureIndex, command.InputType, command.CommandType);
 
             if (command.CommandType == InputCommandType.Read)
@@ -178,6 +191,28 @@ namespace Buttplug.Client
                 await _handler.SendMessageExpectOk(cmd, token).ConfigureAwait(false);
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Stops all actions on this feature.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        public Task StopAsync(CancellationToken token = default)
+        {
+            return StopAsync(null, null, token);
+        }
+
+        /// <summary>
+        /// Stops actions on this feature, optionally scoping to inputs and/or outputs.
+        /// </summary>
+        /// <param name="inputs">If true, stop input subscriptions on this feature; if null, server default applies.</param>
+        /// <param name="outputs">If true, stop outputs on this feature; if null, server default applies.</param>
+        /// <param name="token">Cancellation token.</param>
+        public async Task StopAsync(bool? inputs, bool? outputs, CancellationToken token = default)
+        {
+            await _handler.SendMessageExpectOk(
+                new StopCmd(deviceIndex: Device.Index, featureIndex: FeatureIndex, inputs: inputs, outputs: outputs),
+                token).ConfigureAwait(false);
         }
     }
 }

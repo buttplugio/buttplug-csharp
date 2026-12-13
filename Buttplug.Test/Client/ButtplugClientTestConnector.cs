@@ -34,6 +34,8 @@ namespace Buttplug.Client.Test
                     0));
             SetMessageResponse<RequestDeviceList>(
                 new DeviceList(new Dictionary<uint, DeviceInfo>(), ButtplugConsts.DefaultMsgId));
+            SetMessageResponse<Disconnect>(
+                new Ok(ButtplugConsts.DefaultMsgId));
         }
 
         public event EventHandler<MessageReceivedEventArgs> MessageReceived;

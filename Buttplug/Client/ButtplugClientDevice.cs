@@ -295,9 +295,20 @@ namespace Buttplug.Client
         /// Stops all actions on this device.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
-        public async Task StopAsync(CancellationToken token = default)
+        public Task StopAsync(CancellationToken token = default)
         {
-            await _handler.SendMessageExpectOk(new StopCmd(deviceIndex: Index), token).ConfigureAwait(false);
+            return StopAsync(null, null, token);
+        }
+
+        /// <summary>
+        /// Stops actions on this device, optionally scoping to inputs and/or outputs.
+        /// </summary>
+        /// <param name="inputs">If true, stop all input subscriptions; if null, server default applies.</param>
+        /// <param name="outputs">If true, stop all outputs; if null, server default applies.</param>
+        /// <param name="token">Cancellation token.</param>
+        public async Task StopAsync(bool? inputs, bool? outputs, CancellationToken token = default)
+        {
+            await _handler.SendMessageExpectOk(new StopCmd(deviceIndex: Index, inputs: inputs, outputs: outputs), token).ConfigureAwait(false);
         }
 
         #endregion

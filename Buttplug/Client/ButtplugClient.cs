@@ -128,46 +128,64 @@ namespace Buttplug.Client
             _devices.Clear();
             _handler = new ButtplugClientMessageHandler(connector);
 
-            await _connector.ConnectAsync(token).ConfigureAwait(false);
-
-            var res = await _handler.SendMessageAsync(new RequestServerInfo(Name), token).ConfigureAwait(false);
-            switch (res)
+            try
             {
-                case ServerInfo si:
-                    if (si.MaxPingTime > 0)
-                    {
-                        _pingTimer?.Dispose();
-                        _pingTimer = new Timer(OnPingTimer, null, 0,
-                            Convert.ToInt32(Math.Round(si.MaxPingTime / 2.0, 0)));
-                    }
+                await _connector.ConnectAsync(token).ConfigureAwait(false);
 
-                    if (si.ProtocolVersionMajor < ButtplugConsts.ProtocolVersionMajor)
-                    {
-                        await DisconnectAsync().ConfigureAwait(false);
-                        throw new ButtplugHandshakeException(
-                            $"Buttplug Server's protocol version ({si.ProtocolVersionMajor}.{si.ProtocolVersionMinor}) is less than the client's ({ButtplugConsts.ProtocolVersionMajor}.{ButtplugConsts.ProtocolVersionMinor}). A newer server is required.",
-                            res.Id);
-                    }
+                var res = await _handler.SendMessageAsync(new RequestServerInfo(Name), token).ConfigureAwait(false);
+                switch (res)
+                {
+                    case ServerInfo si:
+                        if (si.MaxPingTime > 0)
+                        {
+                            StopPingTimer();
+                            _pingTimer = new Timer(OnPingTimer, null, 0,
+                                Convert.ToInt32(Math.Round(si.MaxPingTime / 2.0, 0)));
+                        }
 
-                    try
-                    {
+                        if (si.ProtocolVersionMajor < ButtplugConsts.ProtocolVersionMajor)
+                        {
+                            throw new ButtplugHandshakeException(
+                                $"Buttplug Server's protocol version ({si.ProtocolVersionMajor}.{si.ProtocolVersionMinor}) is less than the client's ({ButtplugConsts.ProtocolVersionMajor}.{ButtplugConsts.ProtocolVersionMinor}). A newer server is required.",
+                                res.Id);
+                        }
+
                         // Get full device list and populate internal list
                         await RequestDeviceListAsync(token).ConfigureAwait(false);
+                        break;
+
+                    case Error e:
+                        throw ButtplugException.FromError(e);
+
+                    default:
+                        throw new ButtplugHandshakeException($"Unrecognized message {res.Name} during handshake", res.Id);
+                }
+            }
+            catch
+            {
+                await CleanupFailedConnectionAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        private async Task CleanupFailedConnectionAsync()
+        {
+            StopPingTimer();
+            if (_connector != null)
+            {
+                _connector.MessageReceived -= MessageReceivedHandler;
+                _connector.InvalidMessageReceived -= ConnectorErrorHandler;
+                _connector.Disconnected -= ConnectorDisconnectedHandler;
+                if (_connector.Connected)
+                {
+                    try
+                    {
+                        await _connector.DisconnectAsync().ConfigureAwait(false);
                     }
                     catch
                     {
-                        await DisconnectAsync().ConfigureAwait(false);
-                        throw;
                     }
-                    break;
-
-                case Error e:
-                    await DisconnectAsync().ConfigureAwait(false);
-                    throw ButtplugException.FromError(e);
-
-                default:
-                    await DisconnectAsync().ConfigureAwait(false);
-                    throw new ButtplugHandshakeException($"Unrecognized message {res.Name} during handshake", res.Id);
+                }
             }
         }
 
@@ -176,9 +194,22 @@ namespace Buttplug.Client
         /// </summary>
         public async Task DisconnectAsync()
         {
+            StopPingTimer();
             if (!Connected)
             {
                 return;
+            }
+
+            try
+            {
+                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1)))
+                {
+                    await _handler.SendMessageExpectOk(new Disconnect(), cts.Token).ConfigureAwait(false);
+                }
+            }
+            catch
+            {
+                // Older v4.0 servers may not support Disconnect or the transport may already be closing.
             }
 
             _connector.MessageReceived -= MessageReceivedHandler;
@@ -186,6 +217,12 @@ namespace Buttplug.Client
             await _connector.DisconnectAsync().ConfigureAwait(false);
             _connector.Disconnected -= ConnectorDisconnectedHandler;
             SignalServerDisconnect(this, EventArgs.Empty);
+        }
+
+        private void StopPingTimer()
+        {
+            var timer = Interlocked.Exchange(ref _pingTimer, null);
+            timer?.Dispose();
         }
 
         /// <summary>
@@ -269,10 +306,21 @@ namespace Buttplug.Client
         /// Instructs the server to send stop command to all connected devices.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
-        public async Task StopAllDevicesAsync(CancellationToken token = default)
+        public Task StopAllDevicesAsync(CancellationToken token = default)
+        {
+            return StopAllDevicesAsync(null, null, token);
+        }
+
+        /// <summary>
+        /// Instructs the server to send stop command to all connected devices, optionally scoping to inputs and/or outputs.
+        /// </summary>
+        /// <param name="inputs">If true, stop all input subscriptions; if null, server default applies.</param>
+        /// <param name="outputs">If true, stop all outputs; if null, server default applies.</param>
+        /// <param name="token">Cancellation token.</param>
+        public async Task StopAllDevicesAsync(bool? inputs, bool? outputs, CancellationToken token = default)
         {
             EnsureConnected();
-            await _handler.SendMessageExpectOk(new StopCmd(), token).ConfigureAwait(false);
+            await _handler.SendMessageExpectOk(new StopCmd(inputs: inputs, outputs: outputs), token).ConfigureAwait(false);
         }
 
         private void EnsureConnected()
@@ -295,6 +343,7 @@ namespace Buttplug.Client
 
         private void SignalServerDisconnect(object sender, EventArgs eventArgs)
         {
+            StopPingTimer();
             if (Interlocked.Exchange(ref _serverDisconnectRaised, 1) == 0)
             {
                 ServerDisconnect?.Invoke(sender, eventArgs);
@@ -308,53 +357,61 @@ namespace Buttplug.Client
         /// </summary>
         private async void MessageReceivedHandler(object sender, MessageReceivedEventArgs args)
         {
-            var msg = args.Message;
-
-            switch (msg)
+            try
             {
-                case DeviceList deviceList:
-                    // Server sent a device list - process additions and removals
-                    ProcessDeviceList(deviceList);
-                    break;
+                var msg = args.Message;
 
-                case ScanningFinished _:
-                    // Request updated device list when scanning finishes
-                    try
-                    {
-                        await RequestDeviceListAsync().ConfigureAwait(false);
-                    }
-                    catch (Exception e)
-                    {
+                switch (msg)
+                {
+                    case DeviceList deviceList:
+                        // Server sent a device list - process additions and removals
+                        ProcessDeviceList(deviceList);
+                        break;
+
+                    case ScanningFinished _:
+                        // Request updated device list when scanning finishes
+                        try
+                        {
+                            await RequestDeviceListAsync().ConfigureAwait(false);
+                        }
+                        catch (Exception e)
+                        {
+                            ErrorReceived?.Invoke(this,
+                                new ButtplugExceptionEventArgs(
+                                    new ButtplugMessageException($"Failed to get device list after scanning: {e.Message}")));
+                        }
+                        ScanningFinished?.Invoke(this, EventArgs.Empty);
+                        break;
+
+                    case InputReading reading:
+                        // Input reading from a subscribed sensor
+                        InputReadingReceived?.Invoke(this, new InputReadingEventArgs(reading));
+                        break;
+
+                    case Error e:
+                        // This will both log the error and fire it from our ErrorReceived event handler.
+                        ErrorReceived?.Invoke(this, new ButtplugExceptionEventArgs(ButtplugException.FromError(e)));
+
+                        if (e.ErrorCode == Error.ErrorClass.ERROR_PING)
+                        {
+                            PingTimeout?.Invoke(this, EventArgs.Empty);
+                            await DisconnectAsync().ConfigureAwait(false);
+                        }
+                        break;
+
+                    default:
                         ErrorReceived?.Invoke(this,
                             new ButtplugExceptionEventArgs(
-                                new ButtplugMessageException($"Failed to get device list after scanning: {e.Message}")));
-                    }
-                    ScanningFinished?.Invoke(this, EventArgs.Empty);
-                    break;
-
-                case InputReading reading:
-                    // Input reading from a subscribed sensor
-                    InputReadingReceived?.Invoke(this, new InputReadingEventArgs(reading));
-                    break;
-
-                case Error e:
-                    // This will both log the error and fire it from our ErrorReceived event handler.
-                    ErrorReceived?.Invoke(this, new ButtplugExceptionEventArgs(ButtplugException.FromError(e)));
-
-                    if (e.ErrorCode == Error.ErrorClass.ERROR_PING)
-                    {
-                        PingTimeout?.Invoke(this, EventArgs.Empty);
-                        await DisconnectAsync().ConfigureAwait(false);
-                    }
-                    break;
-
-                default:
-                    ErrorReceived?.Invoke(this,
-                        new ButtplugExceptionEventArgs(
-                            new ButtplugMessageException(
-                                $"Got unhandled message: {msg}",
-                                msg.Id)));
-                    break;
+                                new ButtplugMessageException(
+                                    $"Got unhandled message: {msg}",
+                                    msg.Id)));
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                ErrorReceived?.Invoke(this, new ButtplugExceptionEventArgs(
+                    new ButtplugMessageException($"Unhandled exception while processing incoming message: {e.Message}", ButtplugConsts.SystemMsgId, e)));
             }
         }
 
@@ -374,14 +431,20 @@ namespace Buttplug.Client
                 ErrorReceived?.Invoke(this, new ButtplugExceptionEventArgs(
                     new ButtplugPingException("Exception thrown during ping update", ButtplugConsts.SystemMsgId, e)));
 
-                // If SendMessageAsync throws, we're probably already disconnected, but just make sure.
-                await DisconnectAsync().ConfigureAwait(false);
+                try
+                {
+                    // If SendMessageAsync throws, we're probably already disconnected, but just make sure.
+                    await DisconnectAsync().ConfigureAwait(false);
+                }
+                catch
+                {
+                }
             }
         }
 
         protected virtual void Dispose(bool disposing)
         {
-            _pingTimer?.Dispose();
+            StopPingTimer();
             DisconnectAsync().GetAwaiter().GetResult();
         }
 
@@ -398,7 +461,7 @@ namespace Buttplug.Client
 #if NETSTANDARD2_1_OR_GREATER
         public async ValueTask DisposeAsync()
         {
-            _pingTimer?.Dispose();
+            StopPingTimer();
             await DisconnectAsync().ConfigureAwait(false);
             GC.SuppressFinalize(this);
         }
