@@ -24,7 +24,20 @@ namespace Buttplug.Client
         /// <summary>
         /// Gets the next available message ID. In most cases, setting the message ID is done automatically.
         /// </summary>
-        public uint NextMsgId => Convert.ToUInt32(Interlocked.Increment(ref _counter));
+        public uint NextMsgId
+        {
+            get
+            {
+                while (true)
+                {
+                    var next = unchecked((uint)Interlocked.Increment(ref _counter));
+                    if (next != 0)
+                    {
+                        return next;
+                    }
+                }
+            }
+        }
 
         /// <summary>
         /// Stores messages waiting for reply from the server.
@@ -37,7 +50,7 @@ namespace Buttplug.Client
             // The client always increments the IDs on outgoing messages
             msg.Id = NextMsgId;
 
-            var waitingMessage = new WaitingMessage(new TaskCompletionSource<ButtplugMessage>());
+            var waitingMessage = new WaitingMessage(new TaskCompletionSource<ButtplugMessage>(TaskCreationOptions.RunContinuationsAsynchronously));
             _waitingMsgs.TryAdd(msg.Id, waitingMessage);
 
             if (token.CanBeCanceled)
@@ -88,7 +101,7 @@ namespace Buttplug.Client
                 if (_waitingMsgs.TryRemove(pair.Key, out var queued))
                 {
                     queued.Dispose();
-                    queued.Promise.TrySetException(new Exception("Sorter has been destroyed with live tasks still in queue."));
+                    queued.Promise.TrySetException(new ButtplugClientConnectorException("Sorter has been destroyed with live tasks still in queue."));
                 }
             }
         }

@@ -1,5 +1,6 @@
 ﻿using Buttplug.Core;
 using System;
+using System.IO;
 using System.Net.WebSockets;
 using Buttplug.Core.Messages;
 using System.Diagnostics;
@@ -22,7 +23,9 @@ namespace Buttplug.Client
         /// <summary>
         /// Used for dispatching events to the owning application context.
         /// </summary>
-        private readonly SynchronizationContext _owningDispatcher = SynchronizationContext.Current ?? new SynchronizationContext();
+        private readonly SynchronizationContext _owningDispatcher = SynchronizationContext.Current;
+
+        private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
 
         private readonly Uri _uri;
 
@@ -31,13 +34,10 @@ namespace Buttplug.Client
         private CancellationTokenSource _readLoopCancellationToken;
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="ButtplugWebsocketConnector"/> class.
         /// </summary>
         /// <param name="uri">
-        /// The URL for the Buttplug WebSocket Server, in the form of wss://address:port (wss:// is
-        /// to ws:// as https:// is to http://)
-        /// </param>
-        /// <param name="ignoreSSLErrors">
-        /// When using SSL (wss://), prevents bad certificates from causing connection failures
+        /// The URL for the Buttplug WebSocket Server, in the form of ws://address:port or wss://address:port.
         /// </param>
         public ButtplugWebsocketConnector(Uri uri)
         {
@@ -45,7 +45,7 @@ namespace Buttplug.Client
         }
 
         /// <summary>
-        /// Creates the connection to the Buttplug Server and performs the protocol handshake.
+        /// Creates the connection to the Buttplug Server and starts the receive loop.
         /// </summary>
         /// <returns>Nothing (Task used for async/await)</returns>
         public async Task ConnectAsync(CancellationToken token = default)
@@ -55,13 +55,15 @@ namespace Buttplug.Client
                 throw new ButtplugHandshakeException("Websocket connector is already connected.");
             }
 
+            var ws = new ClientWebSocket();
             try
             {
-                _wsClient = new ClientWebSocket();
-                await _wsClient.ConnectAsync(_uri, token).ConfigureAwait(false);
+                await ws.ConnectAsync(_uri, token).ConfigureAwait(false);
+                _wsClient = ws;
             }
             catch (Exception e)
             {
+                ws.Dispose();
                 throw new ButtplugClientConnectorException("Websocket Connection Exception! See Inner Exception", e);
             }
 
@@ -78,17 +80,30 @@ namespace Buttplug.Client
         {
             _readLoopCancellationToken?.Cancel();
 
-            if (_wsClient != null && (_wsClient.State == WebSocketState.Connecting || _wsClient.State == WebSocketState.Open))
+            var ws = Interlocked.Exchange(ref _wsClient, null);
+            if (ws != null)
             {
-                await _wsClient.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).ConfigureAwait(false);
+                try
+                {
+                    if (ws.State == WebSocketState.Connecting || ws.State == WebSocketState.Open)
+                    {
+                        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Debug.WriteLine(e);
+                }
+                finally
+                {
+                    ws.Dispose();
+                }
             }
-
-            _wsClient?.Dispose();
-            _wsClient = null;
 
             if (_readTask != null)
             {
                 await _readTask.ConfigureAwait(false);
+                _readTask = null;
             }
 
             _readLoopCancellationToken?.Dispose();
@@ -97,11 +112,31 @@ namespace Buttplug.Client
 
         public async Task<ButtplugMessage> SendAsync(ButtplugMessage msg, CancellationToken cancellationToken)
         {
-            if (_wsClient == null)
+            var ws = _wsClient;
+            if (ws == null)
+            {
                 throw new ButtplugException("Cannot send messages while disconnected", Error.ErrorClass.ERROR_MSG);
+            }
 
             var returnMsg = PrepareMessage(msg, cancellationToken);
-            await _wsClient.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(returnMsg.Message)), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+            var payload = new ArraySegment<byte>(Encoding.UTF8.GetBytes(returnMsg.Message));
+
+            await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ws = _wsClient;
+                if (ws == null)
+                {
+                    throw new ButtplugException("Cannot send messages while disconnected", Error.ErrorClass.ERROR_MSG);
+                }
+
+                await ws.SendAsync(payload, WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _sendLock.Release();
+            }
+
             return await returnMsg.Promise.ConfigureAwait(false);
         }
 
@@ -109,35 +144,78 @@ namespace Buttplug.Client
         {
             try
             {
-                var utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
-                var buff = new byte[2048];
-                while (Connected && !token.IsCancellationRequested)
+                var buff = new byte[4096];
+                using (var messageStream = new MemoryStream())
                 {
-                    var incomingMsg = await _wsClient.ReceiveAsync(new ArraySegment<byte>(buff), token).ConfigureAwait(false);
-                                        
-                    if (incomingMsg.MessageType == WebSocketMessageType.Text)
+                    while (Connected && !token.IsCancellationRequested)
                     {
-                        var msgContent = System.Text.Encoding.Default.GetString(buff, 0, incomingMsg.Count);
-                        ReceiveMessages(msgContent);
-                     }
+                        var ws = _wsClient;
+                        if (ws == null)
+                        {
+                            break;
+                        }
+
+                        var incomingMsg = await ws.ReceiveAsync(new ArraySegment<byte>(buff), token).ConfigureAwait(false);
+
+                        if (incomingMsg.MessageType == WebSocketMessageType.Close)
+                        {
+                            if (ws.State == WebSocketState.CloseReceived)
+                            {
+                                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None).ConfigureAwait(false);
+                            }
+                            break;
+                        }
+
+                        if (incomingMsg.MessageType == WebSocketMessageType.Text)
+                        {
+                            messageStream.Write(buff, 0, incomingMsg.Count);
+                            if (incomingMsg.EndOfMessage)
+                            {
+                                var msgContent = Encoding.UTF8.GetString(messageStream.GetBuffer(), 0, (int)messageStream.Length);
+                                messageStream.SetLength(0);
+                                ReceiveMessages(msgContent);
+                            }
+                        }
+                    }
                 }
             }
             catch (Exception e)
             {
-                // TODO Figure out how to error here?
                 Debug.WriteLine(e);
             }
             finally
             {
-                if (_wsClient != null)
+                var ws = Interlocked.Exchange(ref _wsClient, null);
+                if (ws != null)
                 {
-                    // Clean up the websocket and fire the disconnection event.
-                    _ = _wsClient.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None);
-                    _wsClient = null;
+                    try
+                    {
+                        if (ws.State == WebSocketState.Open || ws.State == WebSocketState.CloseReceived)
+                        {
+                            await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None).ConfigureAwait(false);
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.WriteLine(e);
+                    }
+                    finally
+                    {
+                        ws.Dispose();
+                    }
                 }
-                // If we somehow still have some live messages, throw exceptions so they aren't stuck.
-                _owningDispatcher.Send(_ => Dispose(), null);
-                _owningDispatcher.Send(_ => Disconnected?.Invoke(this, EventArgs.Empty), null);
+
+                // Fail any pending replies so callers aren't left hanging on disconnect.
+                base.Dispose(true);
+
+                if (_owningDispatcher != null)
+                {
+                    _owningDispatcher.Post(_ => Disconnected?.Invoke(this, EventArgs.Empty), null);
+                }
+                else
+                {
+                    Disconnected?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
     }
