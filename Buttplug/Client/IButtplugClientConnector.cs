@@ -13,6 +13,13 @@ using Buttplug.Core.Messages;
 
 namespace Buttplug.Client
 {
+    /// <summary>
+    /// Transport interface used by <see cref="ButtplugClient"/> to communicate with a Buttplug server.
+    /// </summary>
+    /// <remarks>
+    /// A connector instance must not be shared across multiple <see cref="ButtplugClient"/> instances
+    /// with overlapping connection or handshake lifetimes.
+    /// </remarks>
     public interface IButtplugClientConnector
     {
         event EventHandler<MessageReceivedEventArgs> MessageReceived;

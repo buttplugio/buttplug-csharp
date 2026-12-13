@@ -102,6 +102,10 @@ namespace Buttplug.Client
         /// <summary>
         /// Connects to a Buttplug server using the provided connector.
         /// </summary>
+        /// <remarks>
+        /// A connector instance must not be shared across multiple <see cref="ButtplugClient"/> instances
+        /// with overlapping connection or handshake lifetimes.
+        /// </remarks>
         /// <param name="connector">The connector to use for communication.</param>
         /// <param name="token">Cancellation token.</param>
         public async Task ConnectAsync(IButtplugClientConnector connector, CancellationToken token = default)
