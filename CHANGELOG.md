@@ -1,3 +1,12 @@
+# 5.0.2 (2026-12-13)
+
+## Bugfixes
+
+- Pin `Newtonsoft.Json` reference to `13.0.2` to avoid compiling against `13.0.4`-only overloads
+  (such as `JToken.ToString(Formatting)`) that break Unity's `com.unity.nuget.newtonsoft-json`
+  at runtime.
+- Fix exception on server disconnect.
+
 # 5.0.1 (2026-06-07)
 
 ## Bugfixes
