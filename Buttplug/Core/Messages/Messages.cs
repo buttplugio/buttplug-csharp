@@ -56,7 +56,7 @@ namespace Buttplug.Core.Messages
         Unknown,
         [EnumMember(Value = "Battery")]
         Battery,
-        [EnumMember(Value = "RSSI")]
+        [EnumMember(Value = "Rssi")]
         RSSI,
         [EnumMember(Value = "Button")]
         Button,
@@ -80,6 +80,14 @@ namespace Buttplug.Core.Messages
         Subscribe,
         [EnumMember(Value = "Unsubscribe")]
         Unsubscribe
+    }
+
+    internal static class ProtocolEnumExtensions
+    {
+        internal static string ToWireString(this InputType type)
+        {
+            return type == InputType.RSSI ? "Rssi" : type.ToString();
+        }
     }
 
     /// <summary>
@@ -210,8 +218,8 @@ namespace Buttplug.Core.Messages
         /// <summary>
         /// Human-readable description of this feature.
         /// </summary>
-        [JsonProperty(Required = Required.Always)]
-        public string FeatureDescription;
+        [JsonProperty(Required = Required.Default)]
+        public string FeatureDescription = string.Empty;
 
         /// <summary>
         /// Index of this feature within the device.
@@ -244,7 +252,7 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public bool HasInput(InputType type)
         {
-            return Input != null && Input.ContainsKey(type.ToString());
+            return Input != null && Input.ContainsKey(type.ToWireString());
         }
 
         /// <summary>
@@ -264,11 +272,12 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public DeviceFeatureInput GetInput(InputType type)
         {
-            if (Input == null || !Input.ContainsKey(type.ToString()))
+            var key = type.ToWireString();
+            if (Input == null || !Input.TryGetValue(key, out var input))
             {
                 return null;
             }
-            return Input[type.ToString()];
+            return input;
         }
     }
 
@@ -666,6 +675,22 @@ namespace Buttplug.Core.Messages
         }
     }
 
+    /// <summary>
+    /// Sent to server to gracefully request disconnection.
+    /// </summary>
+    [ButtplugMessageMetadata("Disconnect")]
+    public class Disconnect : ButtplugMessage
+    {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Disconnect"/> class.
+        /// </summary>
+        /// <param name="id">Message ID.</param>
+        public Disconnect(uint id = ButtplugConsts.DefaultMsgId)
+            : base(id)
+        {
+        }
+    }
+
     #endregion
 
     #region Device Control - Stop Commands
@@ -718,78 +743,6 @@ namespace Buttplug.Core.Messages
         {
             DeviceIndex = deviceIndex;
             FeatureIndex = featureIndex;
-            Inputs = inputs;
-            Outputs = outputs;
-        }
-    }
-
-    /// <summary>
-    /// Sent to server, stops actions of a specific device.
-    /// </summary>
-    [ButtplugMessageMetadata("StopDeviceCmd")]
-    public class StopDeviceCmd : ButtplugDeviceMessage
-    {
-        /// <summary>
-        /// If true, stop all input operations (subscriptions).
-        /// </summary>
-        [JsonProperty(Required = Required.Default, NullValueHandling = NullValueHandling.Ignore)]
-        public bool? Inputs;
-
-        /// <summary>
-        /// If true, stop all output operations.
-        /// </summary>
-        [JsonProperty(Required = Required.Default, NullValueHandling = NullValueHandling.Ignore)]
-        public bool? Outputs;
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="StopDeviceCmd"/> class.
-        /// </summary>
-        /// <param name="deviceIndex">Device index.</param>
-        /// <param name="id">Message ID.</param>
-        /// <param name="inputs">Stop inputs.</param>
-        /// <param name="outputs">Stop outputs.</param>
-        public StopDeviceCmd(
-            uint deviceIndex = uint.MaxValue,
-            uint id = ButtplugConsts.DefaultMsgId,
-            bool? inputs = null,
-            bool? outputs = null)
-            : base(id, deviceIndex)
-        {
-            Inputs = inputs;
-            Outputs = outputs;
-        }
-    }
-
-    /// <summary>
-    /// Sent to server, stops actions of all currently connected devices.
-    /// </summary>
-    [ButtplugMessageMetadata("StopAllDevices")]
-    public class StopAllDevices : ButtplugMessage
-    {
-        /// <summary>
-        /// If true, stop all input operations (subscriptions).
-        /// </summary>
-        [JsonProperty(Required = Required.Default, NullValueHandling = NullValueHandling.Ignore)]
-        public bool? Inputs;
-
-        /// <summary>
-        /// If true, stop all output operations.
-        /// </summary>
-        [JsonProperty(Required = Required.Default, NullValueHandling = NullValueHandling.Ignore)]
-        public bool? Outputs;
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="StopAllDevices"/> class.
-        /// </summary>
-        /// <param name="id">Message ID.</param>
-        /// <param name="inputs">Stop inputs.</param>
-        /// <param name="outputs">Stop outputs.</param>
-        public StopAllDevices(
-            uint id = ButtplugConsts.DefaultMsgId,
-            bool? inputs = null,
-            bool? outputs = null)
-            : base(id)
-        {
             Inputs = inputs;
             Outputs = outputs;
         }
@@ -1208,16 +1161,16 @@ namespace Buttplug.Core.Messages
         /// </summary>
         public double? GetValue(InputType type)
         {
-            var key = type.ToString();
-            if (Reading != null && Reading.ContainsKey(key))
+            var key = type.ToWireString();
+            if (Reading != null && Reading.TryGetValue(key, out var readingValue))
             {
-                return Reading[key].Value;
+                return readingValue.Value;
             }
             return null;
         }
 
         /// <summary>
-        /// Gets the battery level as a percentage (0.0 to 1.0).
+        /// Gets the raw battery level reading (typically 0 to 100).
         /// </summary>
         public double? BatteryLevel => GetValue(InputType.Battery);
 

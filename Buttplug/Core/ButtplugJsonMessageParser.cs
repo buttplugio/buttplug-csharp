@@ -183,7 +183,7 @@ namespace Buttplug.Core
 
             var msgArray = new JArray { jsonMsg };
 
-            return msgArray.ToString(Formatting.None);
+            return JsonConvert.SerializeObject(msgArray, Formatting.None);
         }
 
         /// <summary>
@@ -216,7 +216,7 @@ namespace Buttplug.Core
                     "No messages serialized.");
             }
 
-            return msgArray.ToString(Formatting.None);
+            return JsonConvert.SerializeObject(msgArray, Formatting.None);
         }
 
         /// <summary>

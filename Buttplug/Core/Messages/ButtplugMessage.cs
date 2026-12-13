@@ -5,7 +5,7 @@
 // </copyright>
 
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using Newtonsoft.Json;
 
 namespace Buttplug.Core.Messages
@@ -33,7 +33,8 @@ namespace Buttplug.Core.Messages
             Id = id;
         }
 
-        private static readonly Dictionary<Type, ButtplugMessageMetadata> _metadataCache = new Dictionary<Type, ButtplugMessageMetadata>();
+        private static readonly ConcurrentDictionary<Type, ButtplugMessageMetadata> _metadataCache =
+            new ConcurrentDictionary<Type, ButtplugMessageMetadata>();
 
         /// <summary>
         /// Gets a certain ButtplugMessageMetadata attributes for a ButtplugMessage.
@@ -53,26 +54,20 @@ namespace Buttplug.Core.Messages
                 throw new ArgumentException($"Argument {msgType.Name} must be a subclass of ButtplugMessage");
             }
 
-            if (_metadataCache.ContainsKey(msgType))
+            var metadata = _metadataCache.GetOrAdd(msgType, t =>
             {
-                return func(_metadataCache[msgType]);
-            }
-
-            // Message creation is extremely hot path, and these are queried a lot. All of
-            // these loops for lookups may get slow.
-            var attrs = Attribute.GetCustomAttributes(msgType);
-
-            // Displaying output.
-            foreach (var attr in attrs)
-            {
-                if (attr is ButtplugMessageMetadata metadata)
+                foreach (var attr in Attribute.GetCustomAttributes(t))
                 {
-                    _metadataCache[msgType] = metadata;
-                    return func(metadata);
+                    if (attr is ButtplugMessageMetadata md)
+                    {
+                        return md;
+                    }
                 }
-            }
 
-            throw new ArgumentException($"Type {msgType} does not have ButtplugMessageMetadata Attributes");
+                throw new ArgumentException($"Type {t} does not have ButtplugMessageMetadata Attributes");
+            });
+
+            return func(metadata);
         }
 
         /// <summary>
