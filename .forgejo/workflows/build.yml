@@ -1,0 +1,113 @@
+name: dotnet package
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-amd64
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: https://data.forgejo.org/actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install dependencies
+        run: dotnet restore Buttplug.sln
+
+      - name: Build
+        run: dotnet build Buttplug.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Buttplug.sln --configuration Release --no-build
+
+      - name: Sign exported NuGet packages
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          WINDOWS_CODESIGN_CERT_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERT_BASE64 }}
+          WINDOWS_CODESIGN_KEY_CONTAINER: ${{ secrets.WINDOWS_CODESIGN_KEY_CONTAINER }}
+          WINDOWS_CODESIGN_TOKEN_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_TOKEN_PASSWORD }}
+          WINDOWS_CODESIGN_CSP: ${{ secrets.WINDOWS_CODESIGN_CSP }}
+          WINDOWS_CODESIGN_TIMESTAMP_URL: ${{ secrets.WINDOWS_CODESIGN_TIMESTAMP_URL }}
+        run: |
+          $missing = @()
+          foreach ($name in @("WINDOWS_CODESIGN_CERT_BASE64", "WINDOWS_CODESIGN_KEY_CONTAINER", "WINDOWS_CODESIGN_TOKEN_PASSWORD")) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              $missing += $name
+            }
+          }
+
+          if ($missing.Count -gt 0) {
+            Write-Warning "Skipping NuGet package signing; missing Forgejo secret(s): $($missing -join ', ')"
+            exit 0
+          }
+
+          $packages = Get-ChildItem "Buttplug\bin\Release" -File |
+            Where-Object { $_.Extension -in @(".nupkg", ".snupkg") }
+          if (-not $packages) {
+            throw "No NuGet packages found under Buttplug\bin\Release."
+          }
+
+          $certPath = Join-Path $env:RUNNER_TEMP "windows-codesign.cer"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_CODESIGN_CERT_BASE64))
+
+          $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
+          $fingerprint = $cert.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+
+          $csp = $env:WINDOWS_CODESIGN_CSP
+          if ([string]::IsNullOrWhiteSpace($csp)) {
+            $csp = "eToken Base Cryptographic Provider"
+          }
+
+          $timestampUrl = $env:WINDOWS_CODESIGN_TIMESTAMP_URL
+          if ([string]::IsNullOrWhiteSpace($timestampUrl)) {
+            $timestampUrl = "http://timestamp.digicert.com"
+          }
+
+          $signToolDir = Join-Path $env:RUNNER_TEMP "sign-tool"
+          dotnet tool install --tool-path $signToolDir sign --prerelease
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          $signExe = Join-Path $signToolDir "sign.exe"
+          $keyContainer = "[{{$env:WINDOWS_CODESIGN_TOKEN_PASSWORD}}]=$env:WINDOWS_CODESIGN_KEY_CONTAINER"
+
+          foreach ($pkg in $packages) {
+            Write-Host "Signing $($pkg.FullName)"
+            & $signExe code certificate-store `
+              --certificate-file $certPath `
+              --certificate-fingerprint $fingerprint `
+              --crypto-service-provider $csp `
+              --key-container $keyContainer `
+              --timestamp-url $timestampUrl `
+              $pkg.FullName
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            dotnet nuget verify --all $pkg.FullName
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
+
+      - name: Archive production artifacts
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: windows-nuget-packages
+          path: Buttplug/bin/Release/*.*nupkg
+          if-no-files-found: error
