@@ -41,14 +41,18 @@ namespace Buttplug.Client
         public DeviceFeature FeatureDefinition { get; }
 
         /// <summary>
-        /// Gets the typed output capabilities supported by this feature.
-        /// Unknown wire keys are omitted; inspect <see cref="FeatureDefinition"/> for raw capability entries.
+        /// Gets an immutable snapshot of the typed output capabilities supported by this feature,
+        /// computed from <see cref="FeatureDefinition"/> when the feature is constructed.
+        /// Unknown wire keys are omitted and later mutations to <see cref="FeatureDefinition"/> are not reflected;
+        /// inspect <see cref="FeatureDefinition"/> for raw capability entries.
         /// </summary>
         public IReadOnlyList<OutputType> OutputTypes { get; }
 
         /// <summary>
-        /// Gets the typed input capabilities supported by this feature.
-        /// Unknown wire keys are omitted; inspect <see cref="FeatureDefinition"/> for raw capability entries.
+        /// Gets an immutable snapshot of the typed input capabilities supported by this feature,
+        /// computed from <see cref="FeatureDefinition"/> when the feature is constructed.
+        /// Unknown wire keys are omitted and later mutations to <see cref="FeatureDefinition"/> are not reflected;
+        /// inspect <see cref="FeatureDefinition"/> for raw capability entries.
         /// </summary>
         public IReadOnlyList<InputType> InputTypes { get; }
 

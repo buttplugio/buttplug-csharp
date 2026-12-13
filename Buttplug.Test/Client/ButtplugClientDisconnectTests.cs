@@ -418,7 +418,9 @@ namespace Buttplug.Client.Test
             oldHandshakeListResponse.TrySetResult(new DeviceList(
                 new Dictionary<uint, DeviceInfo> { [oldDevice.DeviceIndex] = oldDevice },
                 ButtplugConsts.DefaultMsgId));
-            await AwaitWithTimeoutAsync(firstConnectTask, "Timed out waiting for superseded ConnectAsync to finish");
+            Func<Task> supersededConnect = async () =>
+                await AwaitWithTimeoutAsync(firstConnectTask, "Timed out waiting for superseded ConnectAsync to finish");
+            await supersededConnect.Should().ThrowAsync<ButtplugClientConnectorException>();
 
             client.Devices.Should().ContainSingle();
             client.Devices[0].Index.Should().Be(2u);
@@ -678,6 +680,154 @@ namespace Buttplug.Client.Test
             await task;
         }
 
+        [Test]
+        public async Task TestConnectAsyncInterruptedByDisconnectThrowsAndCleansUpTransport()
+        {
+            var client = new ButtplugClient("Test Client");
+            var connectStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseConnect = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var disconnectEvents = 0;
+            client.ServerDisconnect += (sender, args) => disconnectEvents++;
+
+            var connector = new ControlledConnector
+            {
+                OnConnectAsync = async token =>
+                {
+                    connectStarted.TrySetResult(true);
+                    await releaseConnect.Task.ConfigureAwait(false);
+                },
+            };
+
+            var connectTask = client.ConnectAsync(connector);
+            await connectStarted.Task;
+
+            // Interrupt connection attempt before transport connect finishes
+            await client.DisconnectAsync();
+
+            // Transport now finishes connecting
+            releaseConnect.TrySetResult(true);
+
+            Func<Task> act = async () => await connectTask;
+            await act.Should().ThrowAsync<ButtplugClientConnectorException>();
+
+            client.Connected.Should().BeFalse();
+            connector.Connected.Should().BeFalse();
+            connector.DisconnectCallCount.Should().Be(1);
+            disconnectEvents.Should().Be(0);
+            AssertNoActiveSubscriptions(connector);
+        }
+
+        [Test]
+        public async Task TestConnectAsyncSupersededByReplacementConnectorThrowsAndCleansUpOldTransport()
+        {
+            var client = new ButtplugClient("Test Client");
+            var firstConnectStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseFirstConnect = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var firstConnector = new ControlledConnector
+            {
+                OnConnectAsync = async token =>
+                {
+                    firstConnectStarted.TrySetResult(true);
+                    await releaseFirstConnect.Task.ConfigureAwait(false);
+                },
+            };
+            var secondConnector = new ControlledConnector();
+
+            var firstConnectTask = client.ConnectAsync(firstConnector);
+            await firstConnectStarted.Task;
+
+            // Replace connection with a second connector while first transport is still connecting
+            await client.ConnectAsync(secondConnector);
+
+            // First transport now finishes connecting
+            releaseFirstConnect.TrySetResult(true);
+
+            Func<Task> act = async () => await firstConnectTask;
+            await act.Should().ThrowAsync<ButtplugClientConnectorException>();
+
+            firstConnector.Connected.Should().BeFalse();
+            firstConnector.DisconnectCallCount.Should().Be(1);
+            AssertNoActiveSubscriptions(firstConnector);
+
+            client.Connected.Should().BeTrue();
+            secondConnector.Connected.Should().BeTrue();
+            await client.StopAllDevicesAsync();
+
+            await client.DisconnectAsync();
+            AssertNoActiveSubscriptions(secondConnector);
+        }
+
+        [Test]
+        public async Task TestConnectAsyncInterruptedDuringHandshakeWithReusedConnectorDoesNotDisconnectReplacement()
+        {
+            var client = new ButtplugClient("Test Client");
+            var firstServerInfoStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseFirstServerInfo = new TaskCompletionSource<ButtplugMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var serverInfoCount = 0;
+
+            var connector = new ControlledConnector();
+            connector.OnSendAsync = (msg, token) =>
+            {
+                if (msg is RequestServerInfo && Interlocked.Increment(ref serverInfoCount) == 1)
+                {
+                    firstServerInfoStarted.TrySetResult(true);
+                    return releaseFirstServerInfo.Task;
+                }
+
+                return null;
+            };
+
+            var firstConnectTask = client.ConnectAsync(connector);
+            await firstServerInfoStarted.Task;
+
+            // Remote drop + reconnect using the same connector instance
+            connector.SimulateRemoteDisconnect();
+            await client.ConnectAsync(connector);
+
+            // Stale handshake reply arrives after reconnect
+            releaseFirstServerInfo.TrySetResult(
+                new ServerInfo("Old Server", ButtplugConsts.ProtocolVersionMajor, ButtplugConsts.ProtocolVersionMinor, 0, 1));
+
+            Func<Task> act = async () => await firstConnectTask;
+            await act.Should().ThrowAsync<ButtplugClientConnectorException>();
+
+            // Replacement session on the reused connector must remain connected and functional
+            client.Connected.Should().BeTrue();
+            connector.Connected.Should().BeTrue();
+            connector.DisconnectCallCount.Should().Be(0);
+            await client.StopAllDevicesAsync();
+
+            await client.DisconnectAsync();
+            AssertNoActiveSubscriptions(connector);
+        }
+
+        [Test]
+        public async Task TestDisconnectClearsSessionDevices()
+        {
+            var client = new ButtplugClient("Test Client");
+            var connector = new ControlledConnector();
+            connector.OnSendAsync = (msg, token) =>
+            {
+                if (msg is RequestDeviceList)
+                {
+                    var devices = new Dictionary<uint, DeviceInfo>
+                    {
+                        [1] = CreateDeviceInfo(1, "Session Device"),
+                    };
+                    return Task.FromResult<ButtplugMessage>(new DeviceList(devices, msg.Id));
+                }
+
+                return null;
+            };
+
+            await client.ConnectAsync(connector);
+            client.Devices.Should().ContainSingle();
+
+            await client.DisconnectAsync();
+            client.Devices.Should().BeEmpty();
+        }
+
         private static void AssertNoActiveSubscriptions(ControlledConnector connector)
         {
             connector.MessageReceivedSubscriberCount.Should().Be(0);
@@ -780,16 +930,25 @@ namespace Buttplug.Client.Test
 
             public int DisconnectedSubscriberCount => _disconnected?.GetInvocationList().Length ?? 0;
 
+            public int DisconnectCallCount { get; private set; }
+
+            public Func<CancellationToken, Task> OnConnectAsync { get; set; }
+
             public Func<ButtplugMessage, CancellationToken, Task<ButtplugMessage>> OnSendAsync { get; set; }
 
-            public Task ConnectAsync(CancellationToken token = default)
+            public async Task ConnectAsync(CancellationToken token = default)
             {
+                if (OnConnectAsync != null)
+                {
+                    await OnConnectAsync(token).ConfigureAwait(false);
+                }
+
                 Connected = true;
-                return Task.CompletedTask;
             }
 
             public Task DisconnectAsync(CancellationToken token = default)
             {
+                DisconnectCallCount++;
                 Connected = false;
                 if (_raiseDisconnectedOnDisconnectAsync)
                 {

@@ -70,7 +70,7 @@ namespace Buttplug.Client
         /// <summary>
         /// Gets list of devices currently connected to the server.
         /// </summary>
-        public ButtplugClientDevice[] Devices => _devices.Values.ToArray();
+        public ButtplugClientDevice[] Devices => Volatile.Read(ref _session)?.GetDevices() ?? Array.Empty<ButtplugClientDevice>();
 
         /// <summary>
         /// Gets a value indicating whether the client is connected to a server.
@@ -83,12 +83,6 @@ namespace Buttplug.Client
         protected Timer _pingTimer;
 
         internal ButtplugClientMessageHandler _handler => Volatile.Read(ref _session)?.Handler;
-
-        /// <summary>
-        /// Stores information about devices currently connected to the server.
-        /// </summary>
-        private readonly ConcurrentDictionary<uint, ButtplugClientDevice> _devices =
-            new ConcurrentDictionary<uint, ButtplugClientDevice>();
 
         /// <summary>
         /// Active connection session, uniquely identifying each connect/disconnect lifecycle
@@ -124,22 +118,19 @@ namespace Buttplug.Client
             var previousSession = Interlocked.Exchange(ref _session, session);
             previousSession?.DetachAll();
             session.Attach();
-            _devices.Clear();
 
             try
             {
                 await session.Connector.ConnectAsync(token).ConfigureAwait(false);
                 if (!IsCurrentSession(session))
                 {
-                    session.DetachAll();
-                    return;
+                    throw new ButtplugClientConnectorException("Connection attempt was interrupted.");
                 }
 
                 var res = await session.Handler.SendMessageAsync(new RequestServerInfo(Name), token).ConfigureAwait(false);
                 if (!IsCurrentSession(session))
                 {
-                    session.DetachAll();
-                    return;
+                    throw new ButtplugClientConnectorException("Connection attempt was interrupted.");
                 }
 
                 switch (res)
@@ -159,6 +150,10 @@ namespace Buttplug.Client
 
                         // Get full device list and populate internal list
                         await RequestDeviceListAsync(session, token).ConfigureAwait(false);
+                        if (!IsCurrentSession(session))
+                        {
+                            throw new ButtplugClientConnectorException("Connection attempt was interrupted.");
+                        }
                         break;
 
                     case Error e:
@@ -180,7 +175,10 @@ namespace Buttplug.Client
             var owned = Interlocked.CompareExchange(ref _session, null, session) == session;
             session.StopPingTimer();
             session.DetachAll();
-            if (owned && session.Connector.Connected)
+
+            var currentSession = Volatile.Read(ref _session);
+            var connectorOwnedByReplacement = currentSession != null && ReferenceEquals(currentSession.Connector, session.Connector);
+            if ((owned || !connectorOwnedByReplacement) && session.Connector.Connected)
             {
                 try
                 {
@@ -316,32 +314,25 @@ namespace Buttplug.Client
             var incomingDeviceIndices = new HashSet<uint>();
             foreach (var deviceInfo in list.GetAllDevices())
             {
-                if (!IsCurrentSession(session))
-                {
-                    return;
-                }
-
                 incomingDeviceIndices.Add(deviceInfo.DeviceIndex);
 
-                if (!_devices.ContainsKey(deviceInfo.DeviceIndex))
+                if (!session.Devices.ContainsKey(deviceInfo.DeviceIndex))
                 {
                     // New device - add it
                     var device = new ButtplugClientDevice(session.Handler, deviceInfo);
-                    _devices[deviceInfo.DeviceIndex] = device;
-                    DeviceAdded?.Invoke(this, new DeviceAddedEventArgs(device));
+                    session.Devices[deviceInfo.DeviceIndex] = device;
+                    if (IsCurrentSession(session))
+                    {
+                        DeviceAdded?.Invoke(this, new DeviceAddedEventArgs(device));
+                    }
                 }
             }
 
             // Find devices that were removed (in our list but not in incoming list)
-            var removedIndices = _devices.Keys.Where(idx => !incomingDeviceIndices.Contains(idx)).ToList();
+            var removedIndices = session.Devices.Keys.Where(idx => !incomingDeviceIndices.Contains(idx)).ToList();
             foreach (var index in removedIndices)
             {
-                if (!IsCurrentSession(session))
-                {
-                    return;
-                }
-
-                if (_devices.TryRemove(index, out var removedDevice))
+                if (session.Devices.TryRemove(index, out var removedDevice) && IsCurrentSession(session))
                 {
                     DeviceRemoved?.Invoke(this, new DeviceRemovedEventArgs(removedDevice));
                 }
@@ -564,6 +555,14 @@ namespace Buttplug.Client
             public IButtplugClientConnector Connector { get; }
 
             public ButtplugClientMessageHandler Handler { get; }
+
+            public ConcurrentDictionary<uint, ButtplugClientDevice> Devices { get; } =
+                new ConcurrentDictionary<uint, ButtplugClientDevice>();
+
+            public ButtplugClientDevice[] GetDevices()
+            {
+                return Devices.Values.ToArray();
+            }
 
             public ConnectionSession(ButtplugClient client, IButtplugClientConnector connector, ButtplugClientMessageHandler handler)
             {
