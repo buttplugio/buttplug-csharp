@@ -1,10 +1,20 @@
-# 5.0.2 (2026-12-13)
+# 5.1.0 (2026-12-13)
+
+## Features
+
+- Add v4 `Disconnect` protocol message and send it best-effort during `ButtplugClient.DisconnectAsync()`.
+- Add `ButtplugClientDeviceFeature.StopAsync()` and `inputs`/`outputs` overloads to `ButtplugClient.StopAllDevicesAsync()` and `ButtplugClientDevice.StopAsync()`.
+- Remove unused `Microsoft.CSharp` package dependency and obsolete v3 `StopDeviceCmd`/`StopAllDevices` message classes.
 
 ## Bugfixes
 
-- Pin `Newtonsoft.Json` reference to `13.0.2` to avoid compiling against `13.0.4`-only overloads
-  (such as `JToken.ToString(Formatting)`) that break Unity's `com.unity.nuget.newtonsoft-json`
-  at runtime.
+- #696: Pin `Newtonsoft.Json` to `13.0.2` and serialize via `JsonConvert.SerializeObject` to avoid `13.0.4`-only `JToken.ToString(Formatting)` overloads breaking Unity's `com.unity.nuget.newtonsoft-json` at runtime.
+- #694: Use floor rounding with feature `minSteps` for negative rotation percentages in `PercentOrSteps.ToStepValue`.
+- Fix `InputType.RSSI` wire serialization and dictionary lookups to use v4 PascalCase `"Rssi"`.
+- Fix `ButtplugWebsocketConnector` to reassemble fragmented / >2 KB WebSocket frames, decode UTF-8 consistently, handle close frames, serialize concurrent `SendAsync` calls, clean up failed connects, and avoid UI/Unity main-thread deadlocks on disconnect/dispose.
+- Fix `ButtplugClient.DisconnectAsync()` and server disconnects to stop the ping timer, and clean up connector subscriptions on handshake failures.
+- Fix `ButtplugClientDeviceFeature.RunInputAsync()` to validate supported `InputCommandType` values before sending.
+- Fix thread safety of `ButtplugMessage` metadata caching and `ButtplugConnectorMessageSorter` continuations/ID wrap-around.
 - Fix exception on server disconnect.
 
 # 5.0.1 (2026-06-07)

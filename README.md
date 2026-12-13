@@ -33,7 +33,7 @@
   </h3>
 </div>
 
-This repo houses are pure .Net version of the Buttplug C# Client, runnings the Version 3 Buttplug Spec. It is expected to run against either [Intiface Central (GUI)](https://intiface.com/central) or [Initface Engine (CLI)](https://github.com/intiface/intiface-engine). No Rust FFI bindings are required.
+This repo houses a pure .Net version of the Buttplug C# Client, running the Version 4 Buttplug Spec. It is expected to run against either [Intiface Central (GUI)](https://intiface.com/central) or [Intiface Engine (CLI)](https://github.com/intiface/intiface-engine). No Rust FFI bindings are required.
 
 ## What happened? Why is buttplug-csharp back?
 
@@ -65,8 +65,8 @@ The main reason I'm still keeping up my own C# client is that this is a big part
 
 As of v3.1.0, Buttplug is now a single package. Websocket connectors have been moved to System.Net.Websockets and are now included with the base library.
 
-- [Buttplug](https://www.nuget.org/packages/Buttplug/) - The Client Implemenation. Only dependency
-  is NewtonsonJSON and Microsoft.CSharp 4.7
+- [Buttplug](https://www.nuget.org/packages/Buttplug/) - The Client Implementation. Only dependency
+  is Newtonsoft.Json (13.0.2).
 
 ## Contributing
 
@@ -77,9 +77,7 @@ requests that do not have a matching issue where the matter was previously discu
 should only be submitted after talking to [qdot](https://github.com/qdot) via issues on this repo
 (or on [discourse](https://discuss.buttplug.io) or [discord](https://discord.buttplug.io) if you
 would like to stay anonymous and out of recorded info on the repo) before submitting PRs. Random PRs
-without matching issues and discussion are likely to be closed without merging. and receiving
-approval to develop code based on an issue. Any random or non-issue pull requests will most likely
-be closed without merging.
+without matching issues and discussion are likely to be closed without merging.
 
 If you'd like to contribute in a non-technical way, we need money to keep up with supporting the
 latest and greatest hardware. We have multiple ways to donate!
@@ -94,7 +92,7 @@ This project is BSD 3-Clause licensed.
 
 ```text
 
-Copyright (c) 2016-2024, Nonpolynomial, LLC
+Copyright (c) 2016-2026, Nonpolynomial, LLC
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
