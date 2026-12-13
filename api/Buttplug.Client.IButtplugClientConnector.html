@@ -73,7 +73,8 @@
   
   <h1 id="Buttplug_Client_IButtplugClientConnector" data-uid="Buttplug.Client.IButtplugClientConnector" class="text-break">Interface IButtplugClientConnector
   </h1>
-  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 summary"><p>Transport interface used by <a class="xref" href="Buttplug.Client.ButtplugClient.html">ButtplugClient</a> to communicate with a Buttplug server.</p>
+</div>
   <div class="markdown level0 conceptual"></div>
   <h6><strong>Namespace</strong>: <a class="xref" href="Buttplug.Client.html">Buttplug.Client</a></h6>
   <h6><strong>Assembly</strong>: Buttplug.dll</h6>
@@ -81,6 +82,10 @@
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public interface IButtplugClientConnector</code></pre>
   </div>
+  <h5 id="Buttplug_Client_IButtplugClientConnector_remarks"><strong>Remarks</strong></h5>
+  <div class="markdown level0 remarks"><p>A connector instance must not be shared across multiple <a class="xref" href="Buttplug.Client.ButtplugClient.html">ButtplugClient</a> instances
+with overlapping connection or handshake lifetimes.</p>
+</div>
   <h3 id="properties">Properties
   </h3>
   <a id="Buttplug_Client_IButtplugClientConnector_Connected_" data-uid="Buttplug.Client.IButtplugClientConnector.Connected*"></a>

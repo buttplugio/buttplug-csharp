@@ -185,6 +185,60 @@
       </tr>
     </tbody>
   </table>
+  <a id="Buttplug_Client_ButtplugClientDeviceFeature_InputTypes_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.InputTypes*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDeviceFeature_InputTypes" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.InputTypes">InputTypes</h4>
+  <div class="markdown level1 summary"><p>Gets an immutable snapshot of the typed input capabilities supported by this feature,
+computed from <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> when the feature is constructed.
+Unknown wire keys are omitted and later mutations to <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> are not reflected;
+inspect <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> for raw capability entries.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;InputType&gt; InputTypes { get; }</code></pre>
+  </div>
+  <h5 class="propertyValue">Property Value</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">IReadOnlyList</span>&lt;<a class="xref" href="Buttplug.Core.Messages.InputType.html">InputType</a>&gt;</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <a id="Buttplug_Client_ButtplugClientDeviceFeature_OutputTypes_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDeviceFeature_OutputTypes" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes">OutputTypes</h4>
+  <div class="markdown level1 summary"><p>Gets an immutable snapshot of the typed output capabilities supported by this feature,
+computed from <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> when the feature is constructed.
+Unknown wire keys are omitted and later mutations to <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> are not reflected;
+inspect <a class="xref" href="Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_FeatureDefinition">FeatureDefinition</a> for raw capability entries.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;OutputType&gt; OutputTypes { get; }</code></pre>
+  </div>
+  <h5 class="propertyValue">Property Value</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">IReadOnlyList</span>&lt;<a class="xref" href="Buttplug.Core.Messages.OutputType.html">OutputType</a>&gt;</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
   <h3 id="methods">Methods
   </h3>
   <a id="Buttplug_Client_ButtplugClientDeviceFeature_HasInput_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.HasInput*"></a>
@@ -225,6 +279,56 @@
       <tr>
         <td><span class="xref">System.Boolean</span></td>
         <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <a id="Buttplug_Client_ButtplugClientDeviceFeature_HasInput_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.HasInput*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDeviceFeature_HasInput_Buttplug_Core_Messages_InputType_Buttplug_Core_Messages_InputCommandType_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType,Buttplug.Core.Messages.InputCommandType)">HasInput(InputType, InputCommandType)</h4>
+  <div class="markdown level1 summary"><p>Checks if this feature supports both the specified input type and input command.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasInput(InputType inputType, InputCommandType commandType)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="Buttplug.Core.Messages.InputType.html">InputType</a></td>
+        <td><span class="parametername">inputType</span></td>
+        <td><p>The input type to check.</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="Buttplug.Core.Messages.InputCommandType.html">InputCommandType</a></td>
+        <td><span class="parametername">commandType</span></td>
+        <td><p>The input command type to check.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">System.Boolean</span></td>
+        <td><p><span class="xref">true</span> if the input type is supported and its command list contains <code data-dev-comment-type="paramref" class="paramref">commandType</code>;
+otherwise <span class="xref">false</span>.</p>
+</td>
       </tr>
     </tbody>
   </table>
@@ -342,6 +446,102 @@ For Read commands, returns the reading. For Subscribe/Unsubscribe, returns null.
         <td><a class="xref" href="Buttplug.Client.DeviceOutputCommand.html">DeviceOutputCommand</a></td>
         <td><span class="parametername">command</span></td>
         <td><p>The output command to send.</p>
+</td>
+      </tr>
+      <tr>
+        <td><span class="xref">CancellationToken</span></td>
+        <td><span class="parametername">token</span></td>
+        <td><p>Cancellation token.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">Task</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <a id="Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.StopAsync*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_CancellationToken_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(CancellationToken)">StopAsync(CancellationToken)</h4>
+  <div class="markdown level1 summary"><p>Stops all actions on this feature.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task StopAsync(CancellationToken token = null)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">CancellationToken</span></td>
+        <td><span class="parametername">token</span></td>
+        <td><p>Cancellation token.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">Task</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <a id="Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.StopAsync*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_System_Nullable_System_Boolean__System_Nullable_System_Boolean__CancellationToken_" data-uid="Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)">StopAsync(Nullable&lt;Boolean&gt;, Nullable&lt;Boolean&gt;, CancellationToken)</h4>
+  <div class="markdown level1 summary"><p>Stops actions on this feature, optionally scoping to inputs and/or outputs.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task StopAsync(bool? inputs, bool? outputs, CancellationToken token = null)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">System.Nullable</span>&lt;<span class="xref">System.Boolean</span>&gt;</td>
+        <td><span class="parametername">inputs</span></td>
+        <td><p>If true, stop input subscriptions on this feature; if null, server default applies.</p>
+</td>
+      </tr>
+      <tr>
+        <td><span class="xref">System.Nullable</span>&lt;<span class="xref">System.Boolean</span>&gt;</td>
+        <td><span class="parametername">outputs</span></td>
+        <td><p>If true, stop outputs on this feature; if null, server default applies.</p>
 </td>
       </tr>
       <tr>

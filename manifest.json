@@ -9,7 +9,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.ButtplugClient.html",
-          "hash": "fRaw/1Z2NbPQJ/N+Q/w/3Q=="
+          "hash": "Qi/c5ABMUURSX2sBrbNMVw=="
         }
       },
       "is_incremental": false,
@@ -33,7 +33,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.ButtplugClientDevice.html",
-          "hash": "P0ES7WO76Kd+vCQo1JoNZA=="
+          "hash": "pn1q9nv2FJpor4qrsJ+iZA=="
         }
       },
       "is_incremental": false,
@@ -45,7 +45,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.ButtplugClientDeviceFeature.html",
-          "hash": "7w3v0NYJ1AicdVsvW5TdEg=="
+          "hash": "5ry06FGK8qjuqTwnQQ2ZIQ=="
         }
       },
       "is_incremental": false,
@@ -105,7 +105,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.ButtplugWebsocketConnector.html",
-          "hash": "GdC7aU7q+ZyvKuvZaJNdMg=="
+          "hash": "wWoHOKE1ciewNeDzPIGnzw=="
         }
       },
       "is_incremental": false,
@@ -225,7 +225,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.IButtplugClientConnector.html",
-          "hash": "BCP/Z5dFT9QR1UH5uLM/xA=="
+          "hash": "B3lCRBUEP+ByN7H1cNOhog=="
         }
       },
       "is_incremental": false,
@@ -249,7 +249,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.PercentOrSteps.html",
-          "hash": "fmNSZSZ4tdGuR6pUmhDB7A=="
+          "hash": "Gh/WLiVG2A15+mVh+uX/dQ=="
         }
       },
       "is_incremental": false,
@@ -273,7 +273,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Client.html",
-          "hash": "ayae0buGwbL16hqdin38fA=="
+          "hash": "EGCsaJU9gxplfqhEM1NdRw=="
         }
       },
       "is_incremental": false,
@@ -393,7 +393,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Core.Messages.ButtplugDeviceMessage.html",
-          "hash": "AeGD1t5+RcpFUeIUsGHmEA=="
+          "hash": "spgiEhK2lzyDKQg3f/slFg=="
         }
       },
       "is_incremental": false,
@@ -405,7 +405,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Core.Messages.ButtplugMessage.html",
-          "hash": "uMxmYJjRnX0IlbyUi1lg5g=="
+          "hash": "HzuEw5MXB99V5JEE9hMPJA=="
         }
       },
       "is_incremental": false,
@@ -497,6 +497,18 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Buttplug.Core.Messages.Disconnect.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Buttplug.Core.Messages.Disconnect.html",
+          "hash": "zS+AMBc/ODd9ieF9a42DRg=="
+        }
+      },
+      "is_incremental": false,
+      "version": ""
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Buttplug.Core.Messages.Error.ErrorClass.yml",
       "output": {
         ".html": {
@@ -573,7 +585,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Core.Messages.InputReading.html",
-          "hash": "agzm/x+eu70if8fSACd0bg=="
+          "hash": "af+lrxOviDStHbCH/HMOJw=="
         }
       },
       "is_incremental": false,
@@ -773,35 +785,11 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Buttplug.Core.Messages.StopAllDevices.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Buttplug.Core.Messages.StopAllDevices.html",
-          "hash": "JlDQlgz0E4WibOEnAnmcaw=="
-        }
-      },
-      "is_incremental": false,
-      "version": ""
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Buttplug.Core.Messages.StopCmd.yml",
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Core.Messages.StopCmd.html",
           "hash": "gyYUSMS/NKpwf31s6xlzEg=="
-        }
-      },
-      "is_incremental": false,
-      "version": ""
-    },
-    {
-      "type": "ManagedReference",
-      "source_relative_path": "api/Buttplug.Core.Messages.StopDeviceCmd.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Buttplug.Core.Messages.StopDeviceCmd.html",
-          "hash": "Gn4neuBpP8ROB0ED/Kce8A=="
         }
       },
       "is_incremental": false,
@@ -825,7 +813,7 @@
       "output": {
         ".html": {
           "relative_path": "api/Buttplug.Core.Messages.html",
-          "hash": "0k2v0oQO5am0ABx54pLAIw=="
+          "hash": "uxDgQmUotAGbE2Pc9rAXQw=="
         }
       },
       "is_incremental": false,
@@ -861,7 +849,7 @@
       "output": {
         ".html": {
           "relative_path": "api/toc.html",
-          "hash": "uFbhVSjSqH/y/ZAmmJPJrA=="
+          "hash": "VAfrf/PPQkG1XVrVhqzTmQ=="
         }
       },
       "is_incremental": false,
@@ -912,7 +900,7 @@
         "ManagedReferenceDocumentProcessor": {
           "can_incremental": false,
           "incrementalPhase": "build",
-          "total_file_count": 70,
+          "total_file_count": 69,
           "skipped_file_count": 0
         },
         "TocDocumentProcessor": {

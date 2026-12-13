@@ -177,6 +177,15 @@ references:
   commentId: M:Buttplug.Client.ButtplugClient.StopAllDevicesAsync(CancellationToken)
   fullName: Buttplug.Client.ButtplugClient.StopAllDevicesAsync(CancellationToken)
   nameWithType: ButtplugClient.StopAllDevicesAsync(CancellationToken)
+- uid: Buttplug.Client.ButtplugClient.StopAllDevicesAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name: StopAllDevicesAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  href: api/Buttplug.Client.ButtplugClient.html#Buttplug_Client_ButtplugClient_StopAllDevicesAsync_System_Nullable_System_Boolean__System_Nullable_System_Boolean__CancellationToken_
+  commentId: M:Buttplug.Client.ButtplugClient.StopAllDevicesAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name.vb: StopAllDevicesAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
+  fullName: Buttplug.Client.ButtplugClient.StopAllDevicesAsync(System.Nullable<System.Boolean>, System.Nullable<System.Boolean>, CancellationToken)
+  fullName.vb: Buttplug.Client.ButtplugClient.StopAllDevicesAsync(System.Nullable(Of System.Boolean), System.Nullable(Of System.Boolean), CancellationToken)
+  nameWithType: ButtplugClient.StopAllDevicesAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  nameWithType.vb: ButtplugClient.StopAllDevicesAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
 - uid: Buttplug.Client.ButtplugClient.StopAllDevicesAsync*
   name: StopAllDevicesAsync
   href: api/Buttplug.Client.ButtplugClient.html#Buttplug_Client_ButtplugClient_StopAllDevicesAsync_
@@ -412,6 +421,15 @@ references:
   commentId: M:Buttplug.Client.ButtplugClientDevice.StopAsync(CancellationToken)
   fullName: Buttplug.Client.ButtplugClientDevice.StopAsync(CancellationToken)
   nameWithType: ButtplugClientDevice.StopAsync(CancellationToken)
+- uid: Buttplug.Client.ButtplugClientDevice.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name: StopAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  href: api/Buttplug.Client.ButtplugClientDevice.html#Buttplug_Client_ButtplugClientDevice_StopAsync_System_Nullable_System_Boolean__System_Nullable_System_Boolean__CancellationToken_
+  commentId: M:Buttplug.Client.ButtplugClientDevice.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name.vb: StopAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
+  fullName: Buttplug.Client.ButtplugClientDevice.StopAsync(System.Nullable<System.Boolean>, System.Nullable<System.Boolean>, CancellationToken)
+  fullName.vb: Buttplug.Client.ButtplugClientDevice.StopAsync(System.Nullable(Of System.Boolean), System.Nullable(Of System.Boolean), CancellationToken)
+  nameWithType: ButtplugClientDevice.StopAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  nameWithType.vb: ButtplugClientDevice.StopAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
 - uid: Buttplug.Client.ButtplugClientDevice.StopAsync*
   name: StopAsync
   href: api/Buttplug.Client.ButtplugClientDevice.html#Buttplug_Client_ButtplugClientDevice_StopAsync_
@@ -483,6 +501,12 @@ references:
   commentId: M:Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType)
   fullName: Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType)
   nameWithType: ButtplugClientDeviceFeature.HasInput(InputType)
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType,Buttplug.Core.Messages.InputCommandType)
+  name: HasInput(InputType, InputCommandType)
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_HasInput_Buttplug_Core_Messages_InputType_Buttplug_Core_Messages_InputCommandType_
+  commentId: M:Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType,Buttplug.Core.Messages.InputCommandType)
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.HasInput(Buttplug.Core.Messages.InputType, Buttplug.Core.Messages.InputCommandType)
+  nameWithType: ButtplugClientDeviceFeature.HasInput(InputType, InputCommandType)
 - uid: Buttplug.Client.ButtplugClientDeviceFeature.HasInput*
   name: HasInput
   href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_HasInput_
@@ -503,6 +527,32 @@ references:
   isSpec: "True"
   fullName: Buttplug.Client.ButtplugClientDeviceFeature.HasOutput
   nameWithType: ButtplugClientDeviceFeature.HasOutput
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.InputTypes
+  name: InputTypes
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_InputTypes
+  commentId: P:Buttplug.Client.ButtplugClientDeviceFeature.InputTypes
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.InputTypes
+  nameWithType: ButtplugClientDeviceFeature.InputTypes
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.InputTypes*
+  name: InputTypes
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_InputTypes_
+  commentId: Overload:Buttplug.Client.ButtplugClientDeviceFeature.InputTypes
+  isSpec: "True"
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.InputTypes
+  nameWithType: ButtplugClientDeviceFeature.InputTypes
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes
+  name: OutputTypes
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_OutputTypes
+  commentId: P:Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes
+  nameWithType: ButtplugClientDeviceFeature.OutputTypes
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes*
+  name: OutputTypes
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_OutputTypes_
+  commentId: Overload:Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes
+  isSpec: "True"
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.OutputTypes
+  nameWithType: ButtplugClientDeviceFeature.OutputTypes
 - uid: Buttplug.Client.ButtplugClientDeviceFeature.RunInputAsync(Buttplug.Client.DeviceInputCommand,CancellationToken)
   name: RunInputAsync(DeviceInputCommand, CancellationToken)
   href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_RunInputAsync_Buttplug_Client_DeviceInputCommand_CancellationToken_
@@ -529,6 +579,28 @@ references:
   isSpec: "True"
   fullName: Buttplug.Client.ButtplugClientDeviceFeature.RunOutputAsync
   nameWithType: ButtplugClientDeviceFeature.RunOutputAsync
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(CancellationToken)
+  name: StopAsync(CancellationToken)
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_CancellationToken_
+  commentId: M:Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(CancellationToken)
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(CancellationToken)
+  nameWithType: ButtplugClientDeviceFeature.StopAsync(CancellationToken)
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name: StopAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_System_Nullable_System_Boolean__System_Nullable_System_Boolean__CancellationToken_
+  commentId: M:Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)
+  name.vb: StopAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(System.Nullable<System.Boolean>, System.Nullable<System.Boolean>, CancellationToken)
+  fullName.vb: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync(System.Nullable(Of System.Boolean), System.Nullable(Of System.Boolean), CancellationToken)
+  nameWithType: ButtplugClientDeviceFeature.StopAsync(Nullable<Boolean>, Nullable<Boolean>, CancellationToken)
+  nameWithType.vb: ButtplugClientDeviceFeature.StopAsync(Nullable(Of Boolean), Nullable(Of Boolean), CancellationToken)
+- uid: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync*
+  name: StopAsync
+  href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_StopAsync_
+  commentId: Overload:Buttplug.Client.ButtplugClientDeviceFeature.StopAsync
+  isSpec: "True"
+  fullName: Buttplug.Client.ButtplugClientDeviceFeature.StopAsync
+  nameWithType: ButtplugClientDeviceFeature.StopAsync
 - uid: Buttplug.Client.ButtplugClientDeviceFeature.TryGetOutputRange(Buttplug.Core.Messages.OutputType,System.Int32@,System.Int32@)
   name: TryGetOutputRange(OutputType, out Int32, out Int32)
   href: api/Buttplug.Client.ButtplugClientDeviceFeature.html#Buttplug_Client_ButtplugClientDeviceFeature_TryGetOutputRange_Buttplug_Core_Messages_OutputType_System_Int32__System_Int32__
@@ -1538,6 +1610,12 @@ references:
   commentId: M:Buttplug.Client.PercentOrSteps.ToStepValue(System.Int32)
   fullName: Buttplug.Client.PercentOrSteps.ToStepValue(System.Int32)
   nameWithType: PercentOrSteps.ToStepValue(Int32)
+- uid: Buttplug.Client.PercentOrSteps.ToStepValue(System.Int32,System.Int32)
+  name: ToStepValue(Int32, Int32)
+  href: api/Buttplug.Client.PercentOrSteps.html#Buttplug_Client_PercentOrSteps_ToStepValue_System_Int32_System_Int32_
+  commentId: M:Buttplug.Client.PercentOrSteps.ToStepValue(System.Int32,System.Int32)
+  fullName: Buttplug.Client.PercentOrSteps.ToStepValue(System.Int32, System.Int32)
+  nameWithType: PercentOrSteps.ToStepValue(Int32, Int32)
 - uid: Buttplug.Client.PercentOrSteps.ToStepValue*
   name: ToStepValue
   href: api/Buttplug.Client.PercentOrSteps.html#Buttplug_Client_PercentOrSteps_ToStepValue_
@@ -2390,6 +2468,25 @@ references:
   isSpec: "True"
   fullName: Buttplug.Core.Messages.DeviceListConverter.WriteJson
   nameWithType: DeviceListConverter.WriteJson
+- uid: Buttplug.Core.Messages.Disconnect
+  name: Disconnect
+  href: api/Buttplug.Core.Messages.Disconnect.html
+  commentId: T:Buttplug.Core.Messages.Disconnect
+  fullName: Buttplug.Core.Messages.Disconnect
+  nameWithType: Disconnect
+- uid: Buttplug.Core.Messages.Disconnect.#ctor(System.UInt32)
+  name: Disconnect(UInt32)
+  href: api/Buttplug.Core.Messages.Disconnect.html#Buttplug_Core_Messages_Disconnect__ctor_System_UInt32_
+  commentId: M:Buttplug.Core.Messages.Disconnect.#ctor(System.UInt32)
+  fullName: Buttplug.Core.Messages.Disconnect.Disconnect(System.UInt32)
+  nameWithType: Disconnect.Disconnect(UInt32)
+- uid: Buttplug.Core.Messages.Disconnect.#ctor*
+  name: Disconnect
+  href: api/Buttplug.Core.Messages.Disconnect.html#Buttplug_Core_Messages_Disconnect__ctor_
+  commentId: Overload:Buttplug.Core.Messages.Disconnect.#ctor
+  isSpec: "True"
+  fullName: Buttplug.Core.Messages.Disconnect.Disconnect
+  nameWithType: Disconnect.Disconnect
 - uid: Buttplug.Core.Messages.Error
   name: Error
   href: api/Buttplug.Core.Messages.Error.html
@@ -3302,40 +3399,6 @@ references:
   isSpec: "True"
   fullName: Buttplug.Core.Messages.StartScanning.StartScanning
   nameWithType: StartScanning.StartScanning
-- uid: Buttplug.Core.Messages.StopAllDevices
-  name: StopAllDevices
-  href: api/Buttplug.Core.Messages.StopAllDevices.html
-  commentId: T:Buttplug.Core.Messages.StopAllDevices
-  fullName: Buttplug.Core.Messages.StopAllDevices
-  nameWithType: StopAllDevices
-- uid: Buttplug.Core.Messages.StopAllDevices.#ctor(System.UInt32,System.Nullable{System.Boolean},System.Nullable{System.Boolean})
-  name: StopAllDevices(UInt32, Nullable<Boolean>, Nullable<Boolean>)
-  href: api/Buttplug.Core.Messages.StopAllDevices.html#Buttplug_Core_Messages_StopAllDevices__ctor_System_UInt32_System_Nullable_System_Boolean__System_Nullable_System_Boolean__
-  commentId: M:Buttplug.Core.Messages.StopAllDevices.#ctor(System.UInt32,System.Nullable{System.Boolean},System.Nullable{System.Boolean})
-  name.vb: StopAllDevices(UInt32, Nullable(Of Boolean), Nullable(Of Boolean))
-  fullName: Buttplug.Core.Messages.StopAllDevices.StopAllDevices(System.UInt32, System.Nullable<System.Boolean>, System.Nullable<System.Boolean>)
-  fullName.vb: Buttplug.Core.Messages.StopAllDevices.StopAllDevices(System.UInt32, System.Nullable(Of System.Boolean), System.Nullable(Of System.Boolean))
-  nameWithType: StopAllDevices.StopAllDevices(UInt32, Nullable<Boolean>, Nullable<Boolean>)
-  nameWithType.vb: StopAllDevices.StopAllDevices(UInt32, Nullable(Of Boolean), Nullable(Of Boolean))
-- uid: Buttplug.Core.Messages.StopAllDevices.#ctor*
-  name: StopAllDevices
-  href: api/Buttplug.Core.Messages.StopAllDevices.html#Buttplug_Core_Messages_StopAllDevices__ctor_
-  commentId: Overload:Buttplug.Core.Messages.StopAllDevices.#ctor
-  isSpec: "True"
-  fullName: Buttplug.Core.Messages.StopAllDevices.StopAllDevices
-  nameWithType: StopAllDevices.StopAllDevices
-- uid: Buttplug.Core.Messages.StopAllDevices.Inputs
-  name: Inputs
-  href: api/Buttplug.Core.Messages.StopAllDevices.html#Buttplug_Core_Messages_StopAllDevices_Inputs
-  commentId: F:Buttplug.Core.Messages.StopAllDevices.Inputs
-  fullName: Buttplug.Core.Messages.StopAllDevices.Inputs
-  nameWithType: StopAllDevices.Inputs
-- uid: Buttplug.Core.Messages.StopAllDevices.Outputs
-  name: Outputs
-  href: api/Buttplug.Core.Messages.StopAllDevices.html#Buttplug_Core_Messages_StopAllDevices_Outputs
-  commentId: F:Buttplug.Core.Messages.StopAllDevices.Outputs
-  fullName: Buttplug.Core.Messages.StopAllDevices.Outputs
-  nameWithType: StopAllDevices.Outputs
 - uid: Buttplug.Core.Messages.StopCmd
   name: StopCmd
   href: api/Buttplug.Core.Messages.StopCmd.html
@@ -3382,40 +3445,6 @@ references:
   commentId: F:Buttplug.Core.Messages.StopCmd.Outputs
   fullName: Buttplug.Core.Messages.StopCmd.Outputs
   nameWithType: StopCmd.Outputs
-- uid: Buttplug.Core.Messages.StopDeviceCmd
-  name: StopDeviceCmd
-  href: api/Buttplug.Core.Messages.StopDeviceCmd.html
-  commentId: T:Buttplug.Core.Messages.StopDeviceCmd
-  fullName: Buttplug.Core.Messages.StopDeviceCmd
-  nameWithType: StopDeviceCmd
-- uid: Buttplug.Core.Messages.StopDeviceCmd.#ctor(System.UInt32,System.UInt32,System.Nullable{System.Boolean},System.Nullable{System.Boolean})
-  name: StopDeviceCmd(UInt32, UInt32, Nullable<Boolean>, Nullable<Boolean>)
-  href: api/Buttplug.Core.Messages.StopDeviceCmd.html#Buttplug_Core_Messages_StopDeviceCmd__ctor_System_UInt32_System_UInt32_System_Nullable_System_Boolean__System_Nullable_System_Boolean__
-  commentId: M:Buttplug.Core.Messages.StopDeviceCmd.#ctor(System.UInt32,System.UInt32,System.Nullable{System.Boolean},System.Nullable{System.Boolean})
-  name.vb: StopDeviceCmd(UInt32, UInt32, Nullable(Of Boolean), Nullable(Of Boolean))
-  fullName: Buttplug.Core.Messages.StopDeviceCmd.StopDeviceCmd(System.UInt32, System.UInt32, System.Nullable<System.Boolean>, System.Nullable<System.Boolean>)
-  fullName.vb: Buttplug.Core.Messages.StopDeviceCmd.StopDeviceCmd(System.UInt32, System.UInt32, System.Nullable(Of System.Boolean), System.Nullable(Of System.Boolean))
-  nameWithType: StopDeviceCmd.StopDeviceCmd(UInt32, UInt32, Nullable<Boolean>, Nullable<Boolean>)
-  nameWithType.vb: StopDeviceCmd.StopDeviceCmd(UInt32, UInt32, Nullable(Of Boolean), Nullable(Of Boolean))
-- uid: Buttplug.Core.Messages.StopDeviceCmd.#ctor*
-  name: StopDeviceCmd
-  href: api/Buttplug.Core.Messages.StopDeviceCmd.html#Buttplug_Core_Messages_StopDeviceCmd__ctor_
-  commentId: Overload:Buttplug.Core.Messages.StopDeviceCmd.#ctor
-  isSpec: "True"
-  fullName: Buttplug.Core.Messages.StopDeviceCmd.StopDeviceCmd
-  nameWithType: StopDeviceCmd.StopDeviceCmd
-- uid: Buttplug.Core.Messages.StopDeviceCmd.Inputs
-  name: Inputs
-  href: api/Buttplug.Core.Messages.StopDeviceCmd.html#Buttplug_Core_Messages_StopDeviceCmd_Inputs
-  commentId: F:Buttplug.Core.Messages.StopDeviceCmd.Inputs
-  fullName: Buttplug.Core.Messages.StopDeviceCmd.Inputs
-  nameWithType: StopDeviceCmd.Inputs
-- uid: Buttplug.Core.Messages.StopDeviceCmd.Outputs
-  name: Outputs
-  href: api/Buttplug.Core.Messages.StopDeviceCmd.html#Buttplug_Core_Messages_StopDeviceCmd_Outputs
-  commentId: F:Buttplug.Core.Messages.StopDeviceCmd.Outputs
-  fullName: Buttplug.Core.Messages.StopDeviceCmd.Outputs
-  nameWithType: StopDeviceCmd.Outputs
 - uid: Buttplug.Core.Messages.StopScanning
   name: StopScanning
   href: api/Buttplug.Core.Messages.StopScanning.html

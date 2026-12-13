@@ -546,6 +546,17 @@ For Read commands, returns the reading. For Subscribe/Unsubscribe, returns null.
       </tr>
     </tbody>
   </table>
+  <h5 id="Buttplug_Client_ButtplugClientDevice_RunInputAsync_Buttplug_Client_DeviceInputCommand_CancellationToken__remarks">Remarks</h5>
+  <div class="markdown level1 remarks"><p>In 5.x, this device-level method selects the first feature matching <a class="xref" href="Buttplug.Client.DeviceInputCommand.html#Buttplug_Client_DeviceInputCommand_InputType">InputType</a>
+without filtering by <a class="xref" href="Buttplug.Client.DeviceInputCommand.html#Buttplug_Client_DeviceInputCommand_CommandType">CommandType</a>. When a device exposes multiple sensors of the
+same input type with different supported commands, a generic control panel should inspect features explicitly
+rather than assuming this method targets a compatible feature:</p>
+<pre><code>foreach (var feature in device.GetFeaturesWithInput(InputType.Pressure))
+{
+    if (feature.HasInput(InputType.Pressure, InputCommandType.Subscribe))
+        await feature.RunInputAsync(DeviceInput.Pressure.Subscribe(), token);
+}</code></pre>
+</div>
   <h5 id="Buttplug_Client_ButtplugClientDevice_RunInputAsync_Buttplug_Client_DeviceInputCommand_CancellationToken__examples">Examples</h5>
   <pre><code>// Read battery level
 var reading = await device.RunInputAsync(DeviceInput.Battery.Read());
@@ -737,6 +748,60 @@ await device.RunOutputAsync(DeviceOutput.PositionWithDuration.Percent(1.0, 500))
       </tr>
     </thead>
     <tbody>
+      <tr>
+        <td><span class="xref">CancellationToken</span></td>
+        <td><span class="parametername">token</span></td>
+        <td><p>Cancellation token.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">Task</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <a id="Buttplug_Client_ButtplugClientDevice_StopAsync_" data-uid="Buttplug.Client.ButtplugClientDevice.StopAsync*"></a>
+  <h4 id="Buttplug_Client_ButtplugClientDevice_StopAsync_System_Nullable_System_Boolean__System_Nullable_System_Boolean__CancellationToken_" data-uid="Buttplug.Client.ButtplugClientDevice.StopAsync(System.Nullable{System.Boolean},System.Nullable{System.Boolean},CancellationToken)">StopAsync(Nullable&lt;Boolean&gt;, Nullable&lt;Boolean&gt;, CancellationToken)</h4>
+  <div class="markdown level1 summary"><p>Stops actions on this device, optionally scoping to inputs and/or outputs.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="decalaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task StopAsync(bool? inputs, bool? outputs, CancellationToken token = null)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-striped table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">System.Nullable</span>&lt;<span class="xref">System.Boolean</span>&gt;</td>
+        <td><span class="parametername">inputs</span></td>
+        <td><p>If true, stop all input subscriptions; if null, server default applies.</p>
+</td>
+      </tr>
+      <tr>
+        <td><span class="xref">System.Nullable</span>&lt;<span class="xref">System.Boolean</span>&gt;</td>
+        <td><span class="parametername">outputs</span></td>
+        <td><p>If true, stop all outputs; if null, server default applies.</p>
+</td>
+      </tr>
       <tr>
         <td><span class="xref">CancellationToken</span></td>
         <td><span class="parametername">token</span></td>
