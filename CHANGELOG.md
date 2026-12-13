@@ -1,3 +1,9 @@
+# 5.1.1 (2026-12-13)
+
+## Bugfixes
+
+- Temporarily stop sending the v4 `Disconnect` message during `ButtplugClient.DisconnectAsync()` until Intiface Central / `buttplug` ships schema support for `Disconnect` (buttplugio/buttplug#1015, #698).
+
 # 5.1.0 (2026-12-13)
 
 ## Features
