@@ -49,8 +49,10 @@ jobs:
           }
 
           if ($missing.Count -gt 0) {
-            Write-Warning "Skipping NuGet package signing; missing Forgejo secret(s): $($missing -join ', ')"
-            exit 0
+            foreach ($name in $missing) {
+              Write-Error "Missing required Forgejo secret: $name"
+            }
+            exit 1
           }
 
           $packages = Get-ChildItem "Buttplug\bin\Release" -File |
